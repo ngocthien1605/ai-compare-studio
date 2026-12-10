@@ -1,0 +1,8 @@
+dist
+node_modules
+*.vsix
+package-lock.json
+tests/fixtures/*.jsonl
+coverage
+.claude
+.vscode-test

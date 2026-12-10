@@ -1,0 +1,61 @@
+import { GlobSet } from './glob';
+
+/** Files that commonly hold credentials or customer data. They are never attached automatically. */
+export const SENSITIVE_PATTERNS = [
+  '.env',
+  '.env.*',
+  '*.env',
+  '*.pem',
+  '*.key',
+  '*.pfx',
+  '*.p12',
+  '*.ppk',
+  '*.jks',
+  '*.keystore',
+  'id_rsa*',
+  'id_ed25519*',
+  'id_ecdsa*',
+  'id_dsa*',
+  '.npmrc',
+  '.pypirc',
+  '.netrc',
+  '.git-credentials',
+  '.dockercfg',
+  'credentials',
+  'credentials.*',
+  '*.credentials',
+  'secrets.*',
+  '*secret*.json',
+  '*secrets*.yml',
+  '*secrets*.yaml',
+  'auth.json',
+  'oauth_creds.json',
+  '*.kdbx',
+  '*.publishsettings',
+  '*.tfstate',
+  '*.tfstate.*',
+  '*.tfvars',
+  'local.settings.json',
+  '**/.aws/**',
+  '**/.ssh/**',
+  '**/.azure/**',
+  '**/.gnupg/**',
+  '**/.codex/**',
+  '**/.gemini/**',
+  '**/.copilot/**',
+  '**/.claude/.credentials*',
+  '*.bacpac',
+  '*.bak',
+  '*.mdf',
+  '*.ldf',
+  '*.dump',
+  '*.sqlite',
+  '*.sqlite3',
+  '*.db',
+];
+
+const set = new GlobSet(SENSITIVE_PATTERNS);
+
+export function isSensitivePath(relPosixPath: string): boolean {
+  return set.matches(relPosixPath);
+}

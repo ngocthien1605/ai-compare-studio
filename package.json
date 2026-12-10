@@ -1,0 +1,533 @@
+{
+  "name": "ai-compare-studio",
+  "displayName": "AI Compare Studio",
+  "description": "Run one prompt on several AI coding agents (Claude Code, Codex, Gemini CLI, PI, Copilot CLI) through their official CLIs, then compare, review and judge the results.",
+  "version": "0.1.7",
+  "publisher": "thien-local",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ngocthien1605/ai-compare-studio.git"
+  },
+  "engines": {
+    "vscode": "^1.146.0",
+    "node": ">=20"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "ai",
+    "claude",
+    "codex",
+    "gemini",
+    "copilot",
+    "compare"
+  ],
+  "main": "./dist/extension.js",
+  "icon": "media/icons/icon.png",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "AI Compare Studio runs local CLI agents, so it will not start agents in a workspace you have not trusted. Browsing saved sessions still works."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Agents run local CLIs and need a real folder on disk."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "aiCompareStudio.openStudio",
+        "title": "AI Compare: Open Studio",
+        "category": "AI Compare",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "aiCompareStudio.runSelectedAgents",
+        "title": "AI Compare: Run Selected Agents",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.compareActiveFile",
+        "title": "AI Compare: Compare Active File",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.compareSelectedText",
+        "title": "AI Compare: Compare Selected Text",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.compareGitDiff",
+        "title": "AI Compare: Compare Git Diff",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.cancelAll",
+        "title": "AI Compare: Cancel All Agents",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.retryFailed",
+        "title": "AI Compare: Retry Failed Agents",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.openSessionHistory",
+        "title": "AI Compare: Open Session History",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.runJudge",
+        "title": "AI Compare: Run AI Judge",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.runCrossReview",
+        "title": "AI Compare: Run Cross Review",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.createWorktrees",
+        "title": "AI Compare: Create Agent Worktrees",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.exportSession",
+        "title": "AI Compare: Export Session",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.manageAgents",
+        "title": "AI Compare: Manage Agents",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.openSettings",
+        "title": "AI Compare: Open Settings",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.runDiagnostics",
+        "title": "AI Compare: Run Diagnostics",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.refreshAgents",
+        "title": "Refresh Agent Status",
+        "category": "AI Compare",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aiCompareStudio.openSession",
+        "title": "Open Session",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.usePrompt",
+        "title": "Use Prompt Template",
+        "category": "AI Compare"
+      },
+      {
+        "command": "aiCompareStudio.deleteSession",
+        "title": "Delete Session",
+        "category": "AI Compare",
+        "icon": "$(trash)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aiCompareStudio",
+          "title": "AI Compare Studio",
+          "icon": "media/icons/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "aiCompareStudio": [
+        {
+          "id": "aiCompareStudio.agents",
+          "name": "Agents",
+          "contextualTitle": "AI Compare Studio"
+        },
+        {
+          "id": "aiCompareStudio.sessions",
+          "name": "Recent Sessions"
+        },
+        {
+          "id": "aiCompareStudio.prompts",
+          "name": "Prompt Library"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "aiCompareStudio.sessions",
+        "contents": "No comparison sessions yet.\n[Open Studio](command:aiCompareStudio.openStudio)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "aiCompareStudio.refreshAgents",
+          "when": "view == aiCompareStudio.agents",
+          "group": "navigation"
+        },
+        {
+          "command": "aiCompareStudio.openStudio",
+          "when": "view == aiCompareStudio.sessions",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "aiCompareStudio.deleteSession",
+          "when": "view == aiCompareStudio.sessions && viewItem == session",
+          "group": "inline"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "aiCompareStudio.compareSelectedText",
+          "when": "editorHasSelection",
+          "group": "9_aiCompare@1"
+        },
+        {
+          "command": "aiCompareStudio.compareActiveFile",
+          "when": "editorTextFocus && !editorHasSelection",
+          "group": "9_aiCompare@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "aiCompareStudio.compareActiveFile",
+          "when": "!explorerResourceIsFolder",
+          "group": "9_aiCompare"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "aiCompareStudio.openSession",
+          "when": "false"
+        },
+        {
+          "command": "aiCompareStudio.usePrompt",
+          "when": "false"
+        },
+        {
+          "command": "aiCompareStudio.deleteSession",
+          "when": "false"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "aiCompareStudio.openStudio",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c"
+      }
+    ],
+    "configuration": {
+      "title": "AI Compare Studio",
+      "properties": {
+        "aiCompareStudio.providers.enabled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "claude",
+            "codex",
+            "gemini",
+            "pi",
+            "copilot"
+          ],
+          "markdownDescription": "Providers shown in the Studio. Disabled providers are never started."
+        },
+        "aiCompareStudio.providers.default": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "claude",
+            "codex"
+          ],
+          "markdownDescription": "Providers pre-selected for a new comparison."
+        },
+        "aiCompareStudio.providers.executablePaths": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "scope": "machine",
+          "markdownDescription": "Full path to a provider CLI, keyed by provider id (`claude`, `codex`, `gemini`, `pi`, `copilot`). Machine scope: a workspace cannot change it."
+        },
+        "aiCompareStudio.providers.models": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "markdownDescription": "Default model per provider id. Empty means the CLI default."
+        },
+        "aiCompareStudio.execution.defaultMode": {
+          "type": "string",
+          "enum": [
+            "compare",
+            "implement"
+          ],
+          "default": "compare",
+          "markdownDescription": "`compare` = read-only response comparison. `implement` = isolated Git worktrees."
+        },
+        "aiCompareStudio.execution.contextMode": {
+          "type": "string",
+          "enum": [
+            "explicit",
+            "workspace"
+          ],
+          "default": "explicit",
+          "markdownDescription": "`explicit`: only attached context is sent and agent tools are disabled where the CLI can enforce it. `workspace`: agents may read the repository with their own read-only tools."
+        },
+        "aiCompareStudio.execution.maxParallel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 4,
+          "description": "Maximum agents running at the same time."
+        },
+        "aiCompareStudio.execution.timeoutSeconds": {
+          "type": "integer",
+          "minimum": 10,
+          "default": 300,
+          "description": "Per-agent timeout."
+        },
+        "aiCompareStudio.execution.globalTimeoutSeconds": {
+          "type": "integer",
+          "minimum": 10,
+          "default": 900,
+          "description": "Timeout for a whole run (all agents)."
+        },
+        "aiCompareStudio.execution.retryMaxAttempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "default": 1,
+          "description": "Automatic retries for a failed comparison run (never used for implementation runs)."
+        },
+        "aiCompareStudio.ui.layout": {
+          "type": "string",
+          "enum": [
+            "two",
+            "three",
+            "grid",
+            "stacked",
+            "focus"
+          ],
+          "default": "three",
+          "description": "Response panel layout."
+        },
+        "aiCompareStudio.storage.location": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Folder for sessions and prompts. Empty = the extension global storage folder."
+        },
+        "aiCompareStudio.worktree.root": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Folder for agent worktrees. Empty = a `.ai-compare-worktrees` folder next to the workspace."
+        },
+        "aiCompareStudio.worktree.verifyCommand": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "machine",
+          "markdownDescription": "Build/test command run inside each worktree after an implementation run, as an argument array (no shell). Example: `[\"npm\",\"test\"]`."
+        },
+        "aiCompareStudio.sessions.retentionDays": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 90,
+          "description": "Sessions older than this are removed at startup. 0 keeps everything."
+        },
+        "aiCompareStudio.logging.level": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warn",
+            "info",
+            "debug"
+          ],
+          "default": "info",
+          "description": "Output channel log level."
+        },
+        "aiCompareStudio.context.maxBytes": {
+          "type": "integer",
+          "minimum": 1000,
+          "default": 200000,
+          "description": "Maximum serialized size of attached context."
+        },
+        "aiCompareStudio.context.ignorePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "node_modules/**",
+            "dist/**",
+            "out/**",
+            ".git/**",
+            "**/*.min.js",
+            "**/*.map",
+            "**/bin/**",
+            "**/obj/**"
+          ],
+          "description": "Extra glob patterns excluded from context folders."
+        },
+        "aiCompareStudio.context.redactSecrets": {
+          "type": "boolean",
+          "default": true,
+          "description": "Replace secret-looking values (keys, tokens, connection strings) in attached context with a placeholder."
+        },
+        "aiCompareStudio.evaluation.defaultRubric": {
+          "type": "array",
+          "default": [
+            {
+              "id": "accuracy",
+              "name": "Technical accuracy",
+              "weight": 30
+            },
+            {
+              "id": "security",
+              "name": "Security and compliance",
+              "weight": 25
+            },
+            {
+              "id": "completeness",
+              "name": "Completeness",
+              "weight": 20
+            },
+            {
+              "id": "feasibility",
+              "name": "Implementation feasibility",
+              "weight": 15
+            },
+            {
+              "id": "maintainability",
+              "name": "Maintainability",
+              "weight": 10
+            }
+          ],
+          "description": "Rubric used by the AI Judge. Weights must total 100."
+        },
+        "aiCompareStudio.evaluation.judges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Provider ids used as judges. Empty = ask each time."
+        },
+        "aiCompareStudio.evaluation.blind": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hide provider names from judges and shuffle candidate order."
+        },
+        "aiCompareStudio.security.policy": {
+          "type": "string",
+          "enum": [
+            "strict",
+            "standard"
+          ],
+          "default": "strict",
+          "scope": "machine",
+          "markdownDescription": "`strict` blocks a run when a provider cannot enforce the required boundary. `standard` lets you continue after an explicit warning."
+        },
+        "aiCompareStudio.security.allowUnrestrictedAgents": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "markdownDescription": "Allow providers that can only run with all tools approved (Copilot CLI, PI) to run in implementation mode. Off by default."
+        },
+        "aiCompareStudio.customAgents": {
+          "type": "array",
+          "default": [],
+          "scope": "machine",
+          "markdownDescription": "Custom CLI agents. This is executable configuration: each entry must also be trusted from the Agents page before it can run."
+        },
+        "aiCompareStudio.export.includeRawLogs": {
+          "type": "boolean",
+          "default": false,
+          "description": "Include raw CLI output (redacted) in exports."
+        },
+        "aiCompareStudio.execution.persistProviderSessions": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Keep each agent's own session on disk so that \"Continue conversation\" can resume it. Off: the provider stores nothing (Claude `--no-session-persistence`, Codex `--ephemeral`) and follow-ups replay the earlier text instead."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build:ext": "node scripts/build-extension.mjs",
+    "build:web": "vite build --config webview/vite.config.mts",
+    "build": "npm run build:web && npm run build:ext",
+    "watch": "node scripts/build-extension.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p webview/tsconfig.json --noEmit",
+    "lint": "eslint src webview/src tests scripts",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "node scripts/e2e-vscode.mjs",
+    "test:ui": "node scripts/ui-check.mjs",
+    "package": "vsce package --no-dependencies --no-rewrite-relative-links",
+    "vscode:prepublish": "npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/vscode": "^1.146.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "dompurify": "^3.5.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "highlight.js": "^11.12.0",
+    "jsdom": "^29.1.1",
+    "marked": "^18.4.1",
+    "playwright-core": "^1.65.2",
+    "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  },
+  "homepage": "https://github.com/ngocthien1605/ai-compare-studio#readme",
+  "bugs": {
+    "url": "https://github.com/ngocthien1605/ai-compare-studio/issues"
+  }
+}

@@ -1,0 +1,12 @@
+**
+!dist/extension.js
+!dist/webview/index.js
+!dist/webview/index.css
+!media/icons/icon.png
+!media/icons/activity.svg
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!SECURITY.md
+!docs/*.md

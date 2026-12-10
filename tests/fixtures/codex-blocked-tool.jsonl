@@ -1,0 +1,5 @@
+{"type":"thread.started","thread_id":"33333333-3333-4333-8333-333333333333"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll read `notes.txt` from the workspace with a shell command and report the magic word."}}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"The shell command was blocked by policy, so I couldn’t read `notes.txt` or identify the magic word."}}
+{"type":"turn.completed","usage":{"input_tokens":52476,"cached_input_tokens":45440,"cache_write_input_tokens":0,"output_tokens":245,"reasoning_output_tokens":35}}
