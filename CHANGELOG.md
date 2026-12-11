@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the Sessions page showed an empty or old list until something was renamed or deleted. It now asks for a fresh list each time it opens.
+- Tests: `npm run test:vscode-ui` now covers 28 checks: Active editor, context mode, prompt library and variables, running two agents, Agents page Re-check and Test connection, Sessions (rename, duplicate, open), Review (cross review, AI judge, consolidate), export and Settings.
+
 ## 0.1.8
 
 - Fixed: exports (`session.json`, `metadata.json`) contained the composed prompt of every run, including the bodies of attached files. They are now left out, old export files are cleaned up, and the docs and the export dialog say exactly what an export contains.

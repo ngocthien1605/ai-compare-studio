@@ -83,9 +83,9 @@ if (flavour === 'claude' || flavour === 'codex') {
     process.stdout.write(part);
     if (delay) await sleep(delay);
   }
-} else if (flavour === 'judge') {
+} else if (flavour === 'judge' || flavour === 'judgetext') {
   // Behaves like a judge: finds the candidate labels in the prompt and scores them. MOCK_SCENARIO_JUDGE=garbage returns prose instead.
-  const labels = [...stdin.matchAll(/<<<CANDIDATE ([A-Z]) [0-9a-f]+>>>/g)].map((m) => m[1]);
+  const labels = [...(stdin + '\n' + process.argv.slice(2).join('\n')).matchAll(/<<<CANDIDATE ([A-Z]) [0-9a-f]+>>>/g)].map((m) => m[1]);
   const ids = [...new Set(process.env.MOCK_JUDGE_RUBRIC_IDS ? process.env.MOCK_JUDGE_RUBRIC_IDS.split(',') : ['accuracy', 'security', 'completeness', 'feasibility', 'maintainability'])];
   const out =
     scenario === 'garbage'
@@ -102,8 +102,12 @@ if (flavour === 'claude' || flavour === 'codex') {
           })),
         }) +
         '\n```';
-  process.stdout.write(JSON.stringify({ type: 'item.completed', item: { id: 'i', type: 'agent_message', text: out } }) + '\n');
-  process.stdout.write(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 1, output_tokens: 1 } }) + '\n');
+  if (flavour === 'judgetext')
+    process.stdout.write(out + '\n'); // plain text, for agents whose CLI prints plain text (Copilot)
+  else {
+    process.stdout.write(JSON.stringify({ type: 'item.completed', item: { id: 'i', type: 'agent_message', text: out } }) + '\n');
+    process.stdout.write(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 1, output_tokens: 1 } }) + '\n');
+  }
 } else if (flavour === 'writer') {
   // Pretends to be an implementation agent: writes a file into its working folder.
   fs.writeFileSync(path.join(process.cwd(), 'implemented-by-' + (process.env.MOCK_WHO ?? 'agent') + '.txt'), 'hello\n');

@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../ctx';
 import { send } from '../vscode';
 import { STATUS_LABEL, statusTone, timeAgo } from '../util';
 
 export function SessionsPage() {
   const { state: s } = useApp();
+  // The list is only pushed when something is renamed or deleted, so ask for a fresh one whenever this page opens.
+  useEffect(() => send({ type: 'listSessions' }), []);
   const [q, setQ] = useState('');
   const [prov, setProv] = useState('');
   const [mode, setMode] = useState('');
