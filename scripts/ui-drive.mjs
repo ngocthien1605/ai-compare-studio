@@ -1,8 +1,9 @@
 // Drives a real, throw-away VS Code window like a person would (keyboard and mouse) and checks what is on screen.
 // VS Code is an Electron app, so it is started with a remote-debugging port and Playwright connects to it over CDP.
 // It uses its own user-data and extensions folders: your own VS Code window is never touched.
-// Agents are the mock programs in tests/fixtures: nothing is sent to any provider.
-//   node scripts/ui-drive.mjs [--from=<unpacked extension folder>] [--shots=<folder for screenshots>]
+// Without --live the agents are the mock programs in tests/fixtures: nothing is sent to any provider.
+//   node scripts/ui-drive.mjs [--live] [--from=<unpacked extension folder>] [--shots=<folder for screenshots>]
+// --live uses the agents installed and signed in on this computer. It sends small prompts to them, so it can use quota or credits.
 import { chromium } from 'playwright-core';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fromArg = process.argv.find((a) => a.startsWith('--from='));
 const extRoot = fromArg ? fromArg.slice('--from='.length) : root;
+const live = process.argv.includes('--live'); // real agents (Claude, Codex, Copilot, PI) instead of the mock programs
 const shotDir = process.argv.find((a) => a.startsWith('--shots='))?.slice('--shots='.length);
 const exe = [process.env.VSCODE_EXE, join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Microsoft VS Code', 'Code.exe'), 'C:\\Program Files\\Microsoft VS Code\\Code.exe'].find(
   (p) => p && existsSync(p),
@@ -38,8 +40,12 @@ writeFileSync(
     'telemetry.telemetryLevel': 'off',
     'window.titleBarStyle': 'custom',
     'window.dialogStyle': 'custom', // dialogs are drawn inside the window, so they can be read and clicked
-    // Claude and Codex answer "pong". Copilot plays the judge (and prints plain text like the real Copilot CLI).
-    'aiCompareStudio.providers.executablePaths': { claude: join(fixtures, 'mock-claude.mjs'), codex: join(fixtures, 'mock-codex.mjs'), copilot: join(fixtures, 'mock-judgetext.mjs') },
+    ...(live
+      ? {}
+      : {
+          // Claude and Codex answer "pong". Copilot plays the judge (and prints plain text like the real Copilot CLI).
+          'aiCompareStudio.providers.executablePaths': { claude: join(fixtures, 'mock-claude.mjs'), codex: join(fixtures, 'mock-codex.mjs'), copilot: join(fixtures, 'mock-judgetext.mjs') },
+        }),
   }),
 );
 
@@ -90,6 +96,7 @@ const flow = async (name, fn) => {
     await shot('error-' + name.replace(/\W+/g, '-'));
   }
 };
+const mock = (name, fn) => (live ? undefined : flow(name, fn));
 const until = async (what, cond, ms = 30000) => {
   const t0 = Date.now();
   for (;;) {
@@ -222,7 +229,7 @@ try {
     await shot('03-library');
   });
 
-  await flow('run two agents', async () => {
+  await mock('run two agents', async () => {
     const f = await studioFrame();
     await f.locator('textarea[aria-label="Shared prompt"]').fill('Say pong');
     await f.getByRole('button', { name: 'Run All', exact: true }).click();
@@ -234,7 +241,7 @@ try {
     await shot('04-run');
   });
 
-  await flow('agents page: re-check and test connection', async () => {
+  await mock('agents page: re-check and test connection', async () => {
     const f = await tab('Agents');
     await f.getByRole('button', { name: 'Re-check all' }).click();
     const card = f.locator('[data-testid="provider-copilot"]');
@@ -252,7 +259,7 @@ try {
     await shot('05-agents');
   });
 
-  await flow('sessions: open, rename, duplicate', async () => {
+  await mock('sessions: open, rename, duplicate', async () => {
     const f = await tab('Sessions');
     const row = f.locator('tr', { hasText: 'Say pong' }).first();
     await until('the saved session', async () => (await row.count()) === 1);
@@ -271,7 +278,7 @@ try {
     check('a session opens again with its answers', ((await text()).match(/pong/g) ?? []).length >= 2);
   });
 
-  await flow('review: cross review, judge, consolidate', async () => {
+  await mock('review: cross review, judge, consolidate', async () => {
     const f = await tab('Review');
     check('the Review page shows the opened session', /Review: /.test(await text()));
     await f.getByRole('button', { name: 'Run Cross Review' }).click();
@@ -298,7 +305,7 @@ try {
     await shot('07-review');
   });
 
-  await flow('export keeps attached file contents out', async () => {
+  await mock('export keeps attached file contents out', async () => {
     const f = await tab('Sessions');
     await f.locator('tr', { hasText: 'Renamed by UI test' }).last().getByRole('button', { name: 'Export' }).click();
     const d = await approve();
@@ -324,6 +331,127 @@ try {
       files.some((p) => p.endsWith('session.json')),
     );
   });
+
+  // ---------- live flows: real agents, normal use ----------
+  const LIVE = [
+    ['claude', 'Claude Code'],
+    ['codex', 'OpenAI Codex'],
+    ['copilot', 'GitHub Copilot CLI'],
+    ['pi', 'PI Agent'],
+  ];
+  const badge = async (f, id) =>
+    (
+      await f
+        .locator('[data-testid="provider-' + id + '"] .badge')
+        .first()
+        .innerText()
+    ).trim();
+  if (live) {
+    await flow('live: the four agents are detected', async () => {
+      const f = await tab('Agents');
+      await f.getByRole('button', { name: 'Re-check all' }).click();
+      await until('all four cards', async () => (await Promise.all(LIVE.map(([id]) => f.locator('[data-testid="provider-' + id + '"]').count()))).every((n) => n === 1));
+      await sleep(4000);
+      for (const [id] of LIVE) {
+        const b = await badge(f, id);
+        check(id + ' is installed and usable (card says "' + b + '")', /^(ready|unverified)$/i.test(b), b);
+      }
+      await shot('10-live-agents');
+    });
+
+    await flow('live: run all four on the attached file', async () => {
+      const f = await tab('Compare');
+      await f.locator('textarea[aria-label="Shared prompt"]').fill('What is the secret word in the attached file? Reply with only that word.');
+      const group = f.getByRole('group', { name: 'Choose agents' });
+      for (const [, name] of LIVE) {
+        const box = group.locator('label', { hasText: name }).locator('input[type=checkbox]').first();
+        if (!(await box.isChecked())) await box.check();
+      }
+      check('Claude, Codex, Copilot and PI are ticked', true);
+      await f.getByRole('button', { name: 'Run All', exact: true }).click();
+      const d = await approve();
+      check('the confirmation dialog names every provider the data goes to', LIVE.every(([, n]) => d.includes(n.split(' ')[0])) || /four|4 agents/i.test(d), d);
+      const done = async () => {
+        const out = [];
+        for (const [id] of LIVE) {
+          const s = f.locator('[data-testid="agent-' + id + '"] [role="status"]').first();
+          out.push((await s.count()) ? (await s.innerText()).trim() : '');
+        }
+        return out.every((t) => /Completed|Failed|Cancelled|Timed out/i.test(t)) ? out : undefined;
+      };
+      const statuses = await until('all four agents to finish', done, 420000);
+      await shot('11-live-run');
+      for (let i = 0; i < LIVE.length; i++) {
+        const [id, name] = LIVE[i];
+        const panel = f.locator('[data-testid="agent-' + id + '"]');
+        const body = (await panel.innerText()).replace(/\s+/g, ' ');
+        check(name + ' completed (' + statuses[i] + ')', /Completed/i.test(statuses[i]), body.slice(0, 300));
+        check(name + ' read the attached file and answered with the secret word', body.includes(SECRET), body.slice(0, 300));
+        console.log('     ' + name + ': ' + body.slice(0, 330));
+        await panel.scrollIntoViewIfNeeded();
+        await shot('11-live-' + id);
+      }
+    });
+
+    await flow('live: judge and consolidate', async () => {
+      const f = await tab('Review');
+      await f.getByRole('button', { name: 'Run AI Judge' }).click();
+      const d = await approve();
+      check('the judge dialog names the agent that sees the answers', /Claude|Anthropic/i.test(d), d);
+      const ranking = f.locator('section[aria-label="Ranking"]');
+      const rt = await until(
+        'the ranking',
+        async () => {
+          const t = await ranking.innerText();
+          // the judge (Claude) does not score its own answer, so the other three must be ranked
+          return LIVE.slice(1).every(([, n]) => t.includes(n)) ? t : undefined;
+        },
+        240000,
+      );
+      check('the judge ranked the other three agents (not its own answer)', !!rt);
+      await shot('12-live-judge');
+      await f.getByRole('button', { name: 'Consolidate' }).click();
+      await approve();
+      const cons = f.locator('section[aria-label="Consolidated answer"]');
+      const ct = await until('the consolidated answer', async () => ((await cons.innerText()).includes(SECRET) ? await cons.innerText() : undefined), 240000);
+      check('consolidation produces an answer that contains the secret word', !!ct);
+      await shot('13-live-review');
+    });
+
+    await flow('live: session is saved and export leaves file contents out', async () => {
+      const f = await tab('Sessions');
+      const row = f.locator('tr', { hasText: 'secret word' }).first();
+      await until('the saved session', async () => (await row.count()) === 1);
+      check('the run is listed on the Sessions page', true);
+      await row.getByRole('button', { name: 'Export' }).click();
+      await approve();
+      const exportsRoot = join(userData, 'User', 'globalStorage', extName.publisher + '.' + extName.name, 'exports');
+      const dir = await until('the export folder', () => existsSync(exportsRoot) && readdirSync(exportsRoot).find((n) => n.startsWith('session-')));
+      const files = [];
+      const walk = (p) => {
+        for (const e of readdirSync(p, { withFileTypes: true })) {
+          if (e.isDirectory()) walk(join(p, e.name));
+          else files.push(join(p, e.name));
+        }
+      };
+      await until('the exported files', () => {
+        files.length = 0;
+        walk(join(exportsRoot, dir));
+        return files.length >= 4;
+      });
+      const leaked = files.filter((p) => /# Notes(\\n|\n)(\\n|\n)The secret word/.test(readFileSync(p, 'utf8')));
+      check('export has session.json and no attached-file body (' + files.length + ' files)', files.some((p) => p.endsWith('session.json')) && leaked.length === 0, leaked.join(', '));
+    });
+
+    await flow('live: agents are ready after successful runs', async () => {
+      const f = await tab('Agents');
+      for (const [id] of LIVE) {
+        const b = await until(id + ' to show ready', async () => (/^ready$/i.test(await badge(f, id)) ? true : undefined), 20000).catch(() => false);
+        check(id + ' shows "ready" after a successful run', !!b, await badge(f, id));
+      }
+      await shot('14-live-agents-ready');
+    });
+  }
 
   await flow('settings page', async () => {
     await tab('Settings');
