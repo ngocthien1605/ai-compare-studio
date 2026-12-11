@@ -24,6 +24,18 @@ export function redactDeep<T>(v: T): T {
   return v;
 }
 
+/** Copy a session for export without composed prompts or their attached file bodies. */
+export function exportableSession(session: Session): Session {
+  return {
+    ...session,
+    runs: session.runs.map((r) => {
+      if (!r.dispatched) return r;
+      const { text: _omit, ...rest } = r.dispatched;
+      return { ...r, dispatched: rest as typeof r.dispatched };
+    }),
+  };
+}
+
 export function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -150,7 +162,7 @@ export async function exportSession(session: Session, outRoot: string, opts: Exp
   }
   if (json) {
     await put('context-manifest.json', JSON.stringify(redactDeep(session.context ?? null), null, 2));
-    const redacted = redactDeep(session);
+    const redacted = redactDeep(exportableSession(session));
     await put('metadata.json', JSON.stringify({ ...redacted, runs: redacted.runs.map((r) => ({ ...r, text: undefined, textFile: `responses/${fileSafe(r.providerId)}.md` })) }, null, 2));
     await put('session.json', JSON.stringify(redacted, null, 2));
     await put('evaluation.json', JSON.stringify(redacted.judgements, null, 2));

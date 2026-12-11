@@ -121,13 +121,14 @@ export class SessionStore {
     return touched;
   }
 
-  async applyRetention(days: number, now = Date.now()): Promise<number> {
+  async applyRetention(days: number, now = Date.now(), onRemoved?: (id: string) => void): Promise<number> {
     if (days <= 0) return 0;
     const cutoff = now - days * 86400_000;
     let removed = 0;
     for (const s of await this.list()) {
       if (Date.parse(s.updatedAt) < cutoff) {
         await this.delete(s.id);
+        onRemoved?.(s.id);
         removed++;
       }
     }

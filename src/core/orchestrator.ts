@@ -117,6 +117,7 @@ export class Orchestrator {
   private readonly listeners = new Set<(e: OrchestratorEvent) => void>();
   private readonly live = new Map<string, { handle?: ExecutionHandle; cancelled?: 'cancel' | 'timeout'; session: Session }>();
   private readonly sessions = new Map<string, Session>();
+  private readonly evictions = new Map<string, number>();
   private readonly logger: Logger;
 
   constructor(private readonly deps: OrchestratorDeps) {
@@ -142,7 +143,18 @@ export class Orchestrator {
     return this.sessions.get(id);
   }
   async loadSession(id: string): Promise<Session | undefined> {
-    return this.sessions.get(id) ?? (await this.deps.store.load(id));
+    const cached = this.sessions.get(id);
+    if (cached) return cached;
+    const epoch = this.evictions.get(id) ?? 0;
+    const loaded = await this.deps.store.load(id);
+    if (!loaded || (this.evictions.get(id) ?? 0) !== epoch) return undefined;
+    const winner = this.sessions.get(id) ?? loaded;
+    this.sessions.set(id, winner);
+    return winner;
+  }
+  forgetSession(id: string): void {
+    this.sessions.delete(id);
+    this.evictions.set(id, (this.evictions.get(id) ?? 0) + 1);
   }
   isRunning(sessionId?: string): boolean {
     for (const v of this.live.values()) if (!sessionId || v.session.id === sessionId) return true;
@@ -218,7 +230,6 @@ export class Orchestrator {
   async runBatch(sessionId: string, specs: ExtraRunSpec[]): Promise<RunRecord[]> {
     const session = await this.loadSession(sessionId);
     if (!session) throw new Error(`Session ${sessionId} not found.`);
-    this.sessions.set(session.id, session);
     const slots = specs.map((s) => this.addRun(session, s));
     await this.deps.store.save(session);
     this.emit({ type: 'session', session });
@@ -230,7 +241,6 @@ export class Orchestrator {
   async queueBatch(sessionId: string, specs: ExtraRunSpec[]): Promise<{ runs: RunRecord[]; done: Promise<void> }> {
     const session = await this.loadSession(sessionId);
     if (!session) throw new Error(`Session ${sessionId} not found.`);
-    this.sessions.set(session.id, session);
     const slots = specs.map((s) => this.addRun(session, s));
     await this.deps.store.save(session);
     this.emit({ type: 'session', session });
@@ -291,7 +301,6 @@ export class Orchestrator {
   async retry(sessionId: string, which: 'failed' | string[]): Promise<RunRecord[]> {
     const session = await this.loadSession(sessionId);
     if (!session) throw new Error('Session not found.');
-    this.sessions.set(session.id, session);
     const retryable = (r: RunRecord) => isTerminal(r.status) && r.status !== 'COMPLETED' && r.role !== 'implementation';
     const targets = session.runs.filter((r) => (which === 'failed' ? retryable(r) : which.includes(r.runId) && isTerminal(r.status) && r.role !== 'implementation'));
     const slots: Slot[] = [];

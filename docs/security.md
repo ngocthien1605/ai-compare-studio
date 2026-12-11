@@ -80,7 +80,7 @@ A custom agent is a program with arguments that you define in settings. It is tr
 
 ## Exports and logs
 
-- Exports (Markdown, JSON, HTML) contain the prompt, answers, scores and a context **manifest**; they do not contain file contents, credentials or raw CLI logs. Strings are redacted before they are written. Raw logs are included only if you turn on `aiCompareStudio.export.includeRawLogs`, and are redacted too.
+- Exports: the composed prompt sent to agents (including attached file bodies) is omitted. Agent answers are exported as-is and may quote file content. Opt-in raw logs can contain more.
 - The HTML report has its own CSP and every value is HTML-escaped.
 - The Output channel redacts secret-looking text. Debug logging is off by default.
 

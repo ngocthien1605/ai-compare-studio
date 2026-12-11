@@ -1,7 +1,9 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sha256 } from '../../src/core/hash';
+import { Orchestrator } from '../../src/core/orchestrator';
+import { SessionStore } from '../../src/core/sessions';
 import { alive, FIX, input, setup, waitFor } from './helpers';
 
 let env: ReturnType<typeof setup>;
@@ -244,6 +246,58 @@ describe('security gating', () => {
 });
 
 describe('persistence', () => {
+  it('a fresh orchestrator returns one canonical session for concurrent cold loads', async () => {
+    env = setup();
+    const { session, done } = await env.orch.startSession(input());
+    await done;
+    await new Promise((r) => setTimeout(r, 100));
+    const orch2 = new Orchestrator({ registry: env.registry, store: new SessionStore(env.store.root), getConfig: () => env.config, scratchDir: env.scratch });
+    const [a, b] = await Promise.all([orch2.loadSession(session.id), orch2.loadSession(session.id)]);
+    expect(a).toBeDefined();
+    expect(a).toBe(b);
+    const [run] = await orch2.runBatch(session.id, [{ providerId: 'claude', role: 'review', promptText: 'x' }]);
+    expect(a!.runs).toContain(run);
+  });
+
+  it('retention evicts the cached session', async () => {
+    env = setup();
+    const { session, done } = await env.orch.startSession(input());
+    await done;
+    await new Promise((r) => setTimeout(r, 100));
+    expect(env.orch.getSession(session.id)).toBeDefined();
+    await env.store.applyRetention(1, Date.now() + 5 * 86400_000, (id) => env.orch.forgetSession(id));
+    expect(env.orch.getSession(session.id)).toBeUndefined();
+    expect(await env.orch.loadSession(session.id)).toBeUndefined();
+  });
+
+  it('does not cache a load that finishes after eviction', async () => {
+    env = setup();
+    const { session, done } = await env.orch.startSession(input());
+    await done;
+    await new Promise((r) => setTimeout(r, 100));
+    const store2 = new SessionStore(env.store.root);
+    const orch2 = new Orchestrator({ registry: env.registry, store: store2, getConfig: () => env.config, scratchDir: env.scratch });
+    let release!: () => void;
+    let started!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const readStarted = new Promise<void>((resolve) => { started = resolve; });
+    const load = store2.load.bind(store2);
+    vi.spyOn(store2, 'load').mockImplementationOnce(async (id) => {
+      const loaded = await load(id);
+      started();
+      await gate;
+      return loaded;
+    });
+    const pending = orch2.loadSession(session.id);
+    await readStarted;
+    await store2.delete(session.id);
+    orch2.forgetSession(session.id);
+    release();
+    expect(await pending).toBeUndefined();
+    expect(orch2.getSession(session.id)).toBeUndefined();
+    expect(await orch2.loadSession(session.id)).toBeUndefined();
+  });
+
   it('saves the session, reloads it and lists it', async () => {
     env = setup();
     const { session, done } = await env.orch.startSession(input());

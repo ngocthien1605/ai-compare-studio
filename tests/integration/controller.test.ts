@@ -83,6 +83,17 @@ const runMsg = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('StudioController', () => {
+  it('deleting a session evicts the cached copy', async () => {
+    const t = make();
+    await t.controller.handle(runMsg());
+    const id = (await env.store.list())[0]!.id;
+    await waitFor(() => !env.orch.isRunning(id) && env.orch.getSession(id)!.runs.every((run) => ['COMPLETED', 'FAILED', 'CANCELLED', 'TIMED_OUT'].includes(run.status)));
+    expect(env.orch.getSession(id)).toBeDefined();
+    await t.controller.handle({ type: 'deleteSession', sessionId: id });
+    expect(env.orch.getSession(id)).toBeUndefined();
+    expect(await env.orch.loadSession(id)).toBeUndefined();
+  });
+
   it('drops messages that fail validation and reports nothing to the user', async () => {
     const t = make();
     await t.controller.handle({ type: 'run' });

@@ -847,6 +847,7 @@ export class StudioController {
     )
       return;
     await this.d.store.delete(id);
+    this.d.orch.forgetSession(id);
     if (this.currentSessionId === id) this.currentSessionId = undefined;
     this.afterSessionsChange();
     this.d.post({ type: 'sessions', sessions: await this.d.store.list() });
@@ -855,10 +856,9 @@ export class StudioController {
   private async export(id: string, formats: ('markdown' | 'json' | 'html')[]): Promise<void> {
     const s = await this.d.orch.loadSession(id);
     if (!s) return;
-    const sensitive = (s.context?.included.length ?? 0) > 0;
     const ok = await this.d.host.confirm({
       message: `Export "${s.title}"?`,
-      detail: `The export contains your prompt, the agents' answers and the context manifest${sensitive ? ' (the attached file contents are not copied, only their names and hashes)' : ''}. Secret-looking values are replaced with [REDACTED]. Raw CLI logs are ${this.d.getSettings().export.includeRawLogs ? 'INCLUDED (redacted)' : 'left out'}. Check the result before sharing it.`,
+      detail: 'The composed prompt sent to agents (including attached file bodies) is omitted. Agent answers are exported as-is and may quote file content. Opt-in raw logs can contain more.',
       ok: 'Export',
     });
     if (!ok) return;

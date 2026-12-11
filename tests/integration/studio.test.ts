@@ -2,10 +2,12 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { StudioService } from '../../src/services/studio';
-import { exportSession } from '../../src/core/export';
+import { exportSession, redactDeep } from '../../src/core/export';
+import { buildContext } from '../../src/core/context';
 import { DEFAULT_RUBRIC } from '../../src/core/evaluation';
 import { collectImplementation, createWorktrees, inspectRepo, removeWorktree } from '../../src/core/worktree';
 import { Orchestrator } from '../../src/core/orchestrator';
+import { SessionStore } from '../../src/core/sessions';
 import { git } from '../../src/infrastructure/git/git';
 import { FIX, input, setup } from './helpers';
 
@@ -56,6 +58,22 @@ describe('AI judge', () => {
 });
 
 describe('cross review, consolidation and follow-up', () => {
+  it('fresh orchestrator: workflow keeps review runs, judge runs and judgements on disk', async () => {
+    const session = await answered({ settings: { executablePaths: { claude: path.join(FIX, 'mock-claude.mjs'), copilot: path.join(FIX, 'mock-text.mjs'), codex: path.join(FIX, 'mock-judge.mjs') } } });
+    expect(session.runs.filter((r) => r.status === 'COMPLETED')).toHaveLength(2);
+    expect(session.runs.every((r) => r.text.trim().length > 0)).toBe(true);
+    await new Promise((r) => setTimeout(r, 100));
+    const store2 = new SessionStore(env.store.root);
+    const orch2 = new Orchestrator({ registry: env.registry, store: store2, getConfig: () => env.config, scratchDir: env.scratch });
+    await new StudioService(orch2, store2, env.registry).runWorkflow(session.id, {
+      reviewers: ['claude'], judges: ['codex'], synthesizer: 'claude', rubric: DEFAULT_RUBRIC, blind: true, approve: async () => true,
+    });
+    const loaded = await new SessionStore(env.store.root).load(session.id);
+    expect(loaded?.runs.some((r) => r.role === 'review')).toBe(true);
+    expect(loaded?.runs.some((r) => r.role === 'judge')).toBe(true);
+    expect(loaded!.judgements.length).toBeGreaterThanOrEqual(1);
+  });
+
   it('reviews other agents only, keeps originals untouched and consolidates', async () => {
     const session = await answered();
     const originals = session.runs.map((r) => r.text);
@@ -103,6 +121,50 @@ describe('cross review, consolidation and follow-up', () => {
 });
 
 describe('export', () => {
+  it('export of a session with attached files omits the composed prompt and file bodies', async () => {
+    env = setup();
+    const workspaceRoot = path.join(env.dir, 'ws');
+    fs.mkdirSync(workspaceRoot);
+    const marker = 'EXPORT_BODY_MARKER_q7z';
+    fs.writeFileSync(path.join(workspaceRoot, 'a.ts'), marker);
+    const built = await buildContext([{ id: '1', kind: 'file', path: 'a.ts', label: 'a.ts' }], {
+      workspaceRoot, maxBytes: 100000, ignorePatterns: [], redact: true, mode: 'explicit',
+    });
+    const { session, done } = await env.orch.startSession(input({ contextText: built.text, context: built.manifest }));
+    await done;
+    expect(session.runs[0]!.dispatched!.text).toContain(marker);
+    expect(session.runs[0]!.dispatched!.text).toContain('<attached_context');
+    const r = await exportSession(session, path.join(env.dir, 'exports'), { formats: ['markdown', 'json', 'html'], includeRawLogs: false });
+    const assertNoContext = (contents: string) => {
+      expect(contents).not.toContain(marker);
+      expect(contents).not.toContain('<attached_context');
+      expect(contents).not.toContain('&lt;attached_context');
+    };
+    for (const file of r.files) assertNoContext(fs.readFileSync(path.join(r.dir, file), 'utf8'));
+    const html = r.files.find((file) => file.endsWith('.html'));
+    expect(html).toBeDefined();
+    assertNoContext(fs.readFileSync(path.join(r.dir, html!), 'utf8'));
+    const sessionFile = r.files.find((file) => path.basename(file) === 'session.json');
+    const metadataFile = r.files.find((file) => path.basename(file) === 'metadata.json');
+    expect(sessionFile).toBeDefined();
+    expect(metadataFile).toBeDefined();
+    const sessionJson = JSON.parse(fs.readFileSync(path.join(r.dir, sessionFile!), 'utf8'));
+    const metadataJson = JSON.parse(fs.readFileSync(path.join(r.dir, metadataFile!), 'utf8'));
+    const expected = JSON.parse(JSON.stringify(redactDeep(session.runs)));
+    for (const run of expected) if (run.dispatched) delete run.dispatched.text;
+    expect(sessionJson.runs).toEqual(expected);
+    expect(metadataJson.runs).toHaveLength(expected.length);
+    for (const [i, run] of expected.entries()) {
+      const { text: _text, ...rest } = run;
+      expect(metadataJson.runs[i]).toEqual({ ...rest, textFile: metadataJson.runs[i].textFile });
+      for (const key of ['hash', 'chars', 'transformations']) {
+        expect(sessionJson.runs[i].dispatched[key]).toEqual(session.runs[i]!.dispatched![key as 'hash' | 'chars' | 'transformations']);
+        expect(metadataJson.runs[i].dispatched[key]).toEqual(session.runs[i]!.dispatched![key as 'hash' | 'chars' | 'transformations']);
+      }
+    }
+    expect(session.runs[0]!.dispatched!.text).toContain(marker);
+  });
+
   it('writes the documented structure, redacts secrets and leaves raw logs out by default', async () => {
     const session = await answered();
     session.runs[0]!.text = 'Use key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789 and <script>alert(1)</script>';

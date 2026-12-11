@@ -437,7 +437,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
           (c) => c && vscode.commands.executeCommand('aiCompareStudio.openSessionHistory'),
           () => undefined,
         );
-      const removed = await store.applyRetention(settings().sessions.retentionDays);
+      const removed = await store.applyRetention(settings().sessions.retentionDays, Date.now(), (id) => orch.forgetSession(id));
       if (removed) logger.info(`Retention removed ${removed} old session(s).`);
       await registry.refresh();
       refreshTrees();
