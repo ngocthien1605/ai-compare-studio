@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.9
 
 - Fixed: the Codex card could show a Codex warning line ("could not create PATH aliases") as the sign-in text. It now shows the "Logged in" line.
 - Removed: Gemini CLI is no longer supported. The Studio now has four agents: Claude Code, OpenAI Codex, GitHub Copilot CLI and PI Agent (plus custom agents). A leftover `gemini` entry in your settings is ignored, and old sessions that contain Gemini runs still open. The `.gemini` credential folder stays on the list of files that are never sent.
 - Changed: the layout is built for four agents. The Agents page shows four equal cards in one row (2 × 2 on medium widths, one column on narrow ones) with the buttons lined up at the bottom. The agent picker on the Compare page uses four equal tiles with the model box under each name. The new default layout is a 2 × 2 grid, and there is a new "Four columns" layout. If you set `aiCompareStudio.ui.layout` yourself, your choice is kept.
-- Verified: PI Agent 1.9.1 is installed and detected. Its command line and JSON events work up to the model call. No PI provider is signed in yet, so no PI answer has been produced.
+- Verified: Claude Code, OpenAI Codex, GitHub Copilot CLI (through Azure Foundry) and PI Agent 1.9.1 (through OpenRouter) were each run live through the Studio window: one run on an attached file, AI judge, consolidation, saved session and export.
 - Fixed: the Sessions page showed an empty or old list until something was renamed or deleted. It now asks for a fresh list each time it opens.
 - Tests: `npm run test:vscode-ui -- --live` drives the real window with the real Claude, Codex, Copilot and PI: detection, one run on an attached file, AI judge, consolidation, saved session, export and "ready" states (33 checks).
 - Tests: `npm run test:vscode-ui` now covers 28 checks: Active editor, context mode, prompt library and variables, running two agents, Agents page Re-check and Test connection, Sessions (rename, duplicate, open), Review (cross review, AI judge, consolidate), export and Settings.
