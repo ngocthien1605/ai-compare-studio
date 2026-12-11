@@ -147,12 +147,14 @@ async function writeLockedExport(session: Session, dir: string, opts: ExportOpti
   // Separate extension hosts can share the same storage root.
   const ownership = new AbortController();
   let release;
+  const deadline = Date.now() + 60_000;
   for (;;) {
     try {
       release = await lock(dir, { onCompromised: (error) => ownership.abort(error) });
       break;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ELOCKED') throw err;
+      if (Date.now() > deadline) throw new Error('Another export of this session is still running. Try again in a minute.');
       await delay(100);
     }
   }

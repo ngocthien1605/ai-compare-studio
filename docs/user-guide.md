@@ -64,7 +64,7 @@ Set **Run mode** to "Compare implementations", or use the **Worktrees** tab. Nee
 
 The **Sessions** tab (and the sidebar list) shows saved sessions: search, filter by agent or mode, open, rerun the prompt, rename, duplicate, export, delete. Sessions that were running when VS Code closed are marked **interrupted**. Old sessions are removed after `sessions.retentionDays` (default 90; 0 keeps everything).
 
-**Export**: the composed prompt sent to agents (including attached file bodies) is omitted. Agent answers are exported as-is and may quote file content. Opt-in raw logs can contain more.
+**Export** writes Markdown, JSON and an HTML report to the extension's storage folder (`exports/session-<id>/`) after a confirmation. Exports contain your prompt, the agents' answers, scores and the context manifest, with secret-looking values redacted. They leave out the composed prompt sent to each agent, so attached file bodies are not copied (an answer can still quote a file). Raw logs are left out unless you turn them on.
 
 ## Prompt library
 

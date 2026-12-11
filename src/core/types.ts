@@ -248,6 +248,8 @@ export interface Session {
   consolidated?: Consolidation;
   workflow?: WorkflowRunState;
   errors: string[];
+  /** Process id of the extension host that last saved this session. Lets another window tell a live run from a dead one. */
+  ownerPid?: number;
 }
 
 export interface SessionSummary {

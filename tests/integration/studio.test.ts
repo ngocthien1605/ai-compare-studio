@@ -66,7 +66,12 @@ describe('cross review, consolidation and follow-up', () => {
     const store2 = new SessionStore(env.store.root);
     const orch2 = new Orchestrator({ registry: env.registry, store: store2, getConfig: () => env.config, scratchDir: env.scratch });
     await new StudioService(orch2, store2, env.registry).runWorkflow(session.id, {
-      reviewers: ['claude'], judges: ['codex'], synthesizer: 'claude', rubric: DEFAULT_RUBRIC, blind: true, approve: async () => true,
+      reviewers: ['claude'],
+      judges: ['codex'],
+      synthesizer: 'claude',
+      rubric: DEFAULT_RUBRIC,
+      blind: true,
+      approve: async () => true,
     });
     const loaded = await new SessionStore(env.store.root).load(session.id);
     expect(loaded?.runs.some((r) => r.role === 'review')).toBe(true);
@@ -126,10 +131,15 @@ describe('export', () => {
     const out = path.join(env.dir, 'exports');
     let reading!: () => void;
     let resume!: () => void;
-    const started = new Promise<void>((resolve) => { reading = resolve; });
-    const paused = new Promise<void>((resolve) => { resume = resolve; });
+    const started = new Promise<void>((resolve) => {
+      reading = resolve;
+    });
+    const paused = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
     const optedIn = exportSession(session, out, {
-      formats: ['json'], includeRawLogs: true,
+      formats: ['json'],
+      includeRawLogs: true,
       readArtifact: async () => {
         reading();
         await paused;
@@ -165,7 +175,8 @@ describe('export', () => {
     const session = await answered();
     const out = path.join(env.dir, 'exports');
     const optedIn = await exportSession(session, out, {
-      formats: ['markdown'], includeRawLogs: true,
+      formats: ['markdown'],
+      includeRawLogs: true,
       readArtifact: async (rel) => fs.readFileSync(env.store.artifactPath(session.id, rel), 'utf8'),
     });
     const logFiles = optedIn.files.filter((file) => file.startsWith('logs/'));
@@ -223,7 +234,11 @@ describe('export', () => {
     const marker = 'EXPORT_BODY_MARKER_q7z';
     fs.writeFileSync(path.join(workspaceRoot, 'a.ts'), marker);
     const built = await buildContext([{ id: '1', kind: 'file', path: 'a.ts', label: 'a.ts' }], {
-      workspaceRoot, maxBytes: 100000, ignorePatterns: [], redact: true, mode: 'explicit',
+      workspaceRoot,
+      maxBytes: 100000,
+      ignorePatterns: [],
+      redact: true,
+      mode: 'explicit',
     });
     const { session, done } = await env.orch.startSession(input({ contextText: built.text, context: built.manifest }));
     await done;

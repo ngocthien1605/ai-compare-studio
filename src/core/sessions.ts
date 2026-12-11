@@ -6,9 +6,22 @@ import { newId } from './hash';
 import { isTerminal } from './stateMachine';
 import type { Session, SessionSummary } from './types';
 
+function pidIsAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'EPERM'; // exists, but belongs to someone else
+  }
+}
+
 export class SessionStore {
   private readonly saving = new Map<string, Promise<void>>();
-  constructor(readonly root: string) {}
+  constructor(
+    readonly root: string,
+    private readonly ownerPid: number = process.pid,
+    private readonly isAlive: (pid: number) => boolean = pidIsAlive,
+  ) {}
 
   private dir(id: string): string {
     return safeJoin(this.root, 'sessions', assertSafeId(id, 'session id'));
@@ -22,6 +35,7 @@ export class SessionStore {
 
   async save(session: Session): Promise<void> {
     session.updatedAt = new Date().toISOString();
+    session.ownerPid = this.ownerPid;
     const prev = this.saving.get(session.id) ?? Promise.resolve();
     // Serialise writes per session so an older snapshot can never overwrite a newer one.
     const next = prev.catch(() => undefined).then(() => writeJsonAtomic(this.sessionFile(session.id), session));
@@ -104,6 +118,9 @@ export class SessionStore {
     for (const name of names) {
       const s = await this.load(name).catch(() => undefined);
       if (!s) continue;
+      // Several VS Code windows share this folder. A session saved by another window that is still running is not ours to repair.
+      const otherHostAlive = !!s.ownerPid && s.ownerPid !== this.ownerPid && Date.now() - Date.parse(s.updatedAt) < 24 * 3600_000 && this.isAlive(s.ownerPid);
+      if (otherHostAlive) continue;
       let changed = false;
       for (const r of s.runs) {
         if (!isTerminal(r.status) && r.status !== 'IDLE') {

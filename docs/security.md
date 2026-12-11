@@ -80,7 +80,9 @@ A custom agent is a program with arguments that you define in settings. It is tr
 
 ## Exports and logs
 
-- Exports: the composed prompt sent to agents (including attached file bodies) is omitted. Agent answers are exported as-is and may quote file content. Opt-in raw logs can contain more.
+- Exports (Markdown, JSON, HTML) contain your prompt, the agents' answers, scores and a context manifest (names, sizes, hashes). They leave out the composed prompt that was sent to each agent, so attached file bodies are not copied. Answers are exported as they are and can quote file content. Strings are redacted before they are written. Raw logs are included only if you turn on `aiCompareStudio.export.includeRawLogs`, and are redacted too.
+- The session history in the storage folder is not an export: it keeps the composed prompts (with attached file bodies, redacted) so that reruns and follow-ups work. Delete a session to remove them.
+- Several VS Code windows share one storage folder. Exports of the same session are queued, and a window only repairs sessions that no live window owns.
 - The HTML report has its own CSP and every value is HTML-escaped.
 - The Output channel redacts secret-looking text. Debug logging is off by default.
 

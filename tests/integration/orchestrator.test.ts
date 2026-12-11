@@ -279,8 +279,12 @@ describe('persistence', () => {
     const orch2 = new Orchestrator({ registry: env.registry, store: store2, getConfig: () => env.config, scratchDir: env.scratch });
     let release!: () => void;
     let started!: () => void;
-    const gate = new Promise<void>((resolve) => { release = resolve; });
-    const readStarted = new Promise<void>((resolve) => { started = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const readStarted = new Promise<void>((resolve) => {
+      started = resolve;
+    });
     const load = store2.load.bind(store2);
     vi.spyOn(store2, 'load').mockImplementationOnce(async (id) => {
       const loaded = await load(id);
@@ -323,6 +327,29 @@ describe('persistence', () => {
     const fresh = new Orchestrator({ registry: env.registry, store: env.store, getConfig: () => env.config, scratchDir: env.scratch });
     expect((await fresh.loadSession(session.id))!.runs[0]!.status).toBe('INTERRUPTED');
   });
+  it('does not mark runs as interrupted while another live VS Code window owns the session', async () => {
+    env = setup();
+    const { session, done } = await env.orch.startSession(input());
+    await done;
+    await new Promise((r) => setTimeout(r, 100));
+    const { spawn } = await import('node:child_process');
+    const other = spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], { stdio: 'ignore' });
+    try {
+      const s = (await env.store.load(session.id))!;
+      s.runs[0]!.status = 'RUNNING';
+      await new SessionStore(env.store.root, other.pid!).save(s); // saved by "another window"
+      expect(await new SessionStore(env.store.root, process.pid).markInterrupted()).toEqual([]);
+      expect((await env.store.load(session.id))!.runs[0]!.status).toBe('RUNNING');
+      other.kill();
+      await new Promise((r) => other.once('exit', r));
+      // The owner is gone now: the run really was interrupted.
+      expect(await new SessionStore(env.store.root, process.pid).markInterrupted()).toEqual([session.id]);
+      expect((await env.store.load(session.id))!.runs[0]!.status).toBe('INTERRUPTED');
+    } finally {
+      other.kill();
+    }
+  });
+
   it('rename, duplicate, delete and retention', async () => {
     env = setup();
     const { session, done } = await env.orch.startSession(input());

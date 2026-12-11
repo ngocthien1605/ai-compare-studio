@@ -858,7 +858,7 @@ export class StudioController {
     if (!s) return;
     const ok = await this.d.host.confirm({
       message: `Export "${s.title}"?`,
-      detail: 'The composed prompt sent to agents (including attached file bodies) is omitted. Agent answers are exported as-is and may quote file content. Opt-in raw logs can contain more.',
+      detail: `The export contains your prompt, the agents' answers (which may quote file content), scores and the context manifest. The composed prompt sent to each agent, including attached file bodies, is left out. Secret-looking values are replaced with [REDACTED]. Raw CLI logs are ${this.d.getSettings().export.includeRawLogs ? 'INCLUDED (redacted)' : 'left out'}. Check the result before sharing it.`,
       ok: 'Export',
     });
     if (!ok) return;
