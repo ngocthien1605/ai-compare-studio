@@ -320,6 +320,8 @@ describe('persistence', () => {
     const after = (await env.store.load(session.id))!;
     expect(after.runs[0]!.status).toBe('INTERRUPTED');
     expect((await env.store.list())[0]!.interrupted).toBe(true);
+    const fresh = new Orchestrator({ registry: env.registry, store: env.store, getConfig: () => env.config, scratchDir: env.scratch });
+    expect((await fresh.loadSession(session.id))!.runs[0]!.status).toBe('INTERRUPTED');
   });
   it('rename, duplicate, delete and retention', async () => {
     env = setup();

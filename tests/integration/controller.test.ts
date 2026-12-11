@@ -8,7 +8,7 @@ import { PromptLibrary } from '../../src/core/promptLibrary';
 import { readSettings } from '../../src/services/settings';
 import { nullLogger } from '../../src/infrastructure/logging/logger';
 import type { ToWebview } from '../../src/shared/protocol';
-import { setup, waitFor } from './helpers';
+import { input, setup, waitFor } from './helpers';
 
 let env: ReturnType<typeof setup>;
 beforeEach(() => {
@@ -85,9 +85,9 @@ const runMsg = (over: Record<string, unknown> = {}) => ({
 describe('StudioController', () => {
   it('deleting a session evicts the cached copy', async () => {
     const t = make();
-    await t.controller.handle(runMsg());
-    const id = (await env.store.list())[0]!.id;
-    await waitFor(() => !env.orch.isRunning(id) && env.orch.getSession(id)!.runs.every((run) => ['COMPLETED', 'FAILED', 'CANCELLED', 'TIMED_OUT'].includes(run.status)));
+    const { session, done } = await env.orch.startSession(input());
+    await done;
+    const id = session.id;
     expect(env.orch.getSession(id)).toBeDefined();
     await t.controller.handle({ type: 'deleteSession', sessionId: id });
     expect(env.orch.getSession(id)).toBeUndefined();

@@ -121,6 +121,38 @@ describe('cross review, consolidation and follow-up', () => {
 });
 
 describe('export', () => {
+  it.each(['markdown', 'html'] as const)('sanitizes legacy JSON in the directory for a %s-only export', async (format) => {
+    const session = await answered();
+    const marker = 'LEGACY_ATTACHED_BODY_q7z';
+    const legacy = JSON.parse(JSON.stringify(session));
+    legacy.runs[0].dispatched.text = `<attached_context>${marker}</attached_context>`;
+    legacy.extra = { keep: 'legacy data' };
+    const expected = JSON.parse(JSON.stringify(legacy));
+    delete expected.runs[0].dispatched.text;
+    for (const run of expected.runs.slice(1)) if (run.dispatched) delete run.dispatched.text;
+    const out = path.join(env.dir, 'exports');
+    const dir = path.join(out, `session-${session.id}`);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const file of ['session.json', 'metadata.json']) fs.writeFileSync(path.join(dir, file), JSON.stringify(legacy));
+
+    const result = await exportSession(session, out, { formats: [format], includeRawLogs: false });
+    for (const file of ['session.json', 'metadata.json']) {
+      const contents = fs.readFileSync(path.join(result.dir, file), 'utf8');
+      expect(contents).not.toContain(marker);
+      expect(contents).not.toContain('<attached_context');
+      expect(JSON.parse(contents)).toEqual(expected);
+    }
+  });
+
+  it('fails a partial export when existing JSON cannot be sanitized', async () => {
+    const session = await answered();
+    const out = path.join(env.dir, 'exports');
+    const dir = path.join(out, `session-${session.id}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'session.json'), '{broken legacy JSON');
+    await expect(exportSession(session, out, { formats: ['html'], includeRawLogs: false })).rejects.toThrow();
+  });
+
   it('export of a session with attached files omits the composed prompt and file bodies', async () => {
     env = setup();
     const workspaceRoot = path.join(env.dir, 'ws');

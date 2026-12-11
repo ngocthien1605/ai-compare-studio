@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { redactSecrets } from '../infrastructure/security/redact';
-import { writeFileAtomic } from '../infrastructure/storage/jsonStore';
+import { readJson, writeFileAtomic } from '../infrastructure/storage/jsonStore';
 import { aggregate } from './evaluation';
 import type { RunRecord, Session } from './types';
 
@@ -132,6 +132,26 @@ export async function exportSession(session: Session, outRoot: string, opts: Exp
   };
   const md = opts.formats.includes('markdown');
   const json = opts.formats.includes('json');
+  if (!json) {
+    // Partial exports reuse the directory, so remove composed prompts from legacy JSON too.
+    for (const file of ['session.json', 'metadata.json']) {
+      const legacy = await readJson<Record<string, unknown>>(path.join(dir, file));
+      if (legacy === undefined) continue;
+      if (!legacy || typeof legacy !== 'object' || !Array.isArray(legacy.runs)) throw new Error(`Cannot sanitize ${file}: invalid runs`);
+      let changed = false;
+      for (const run of legacy.runs) {
+        if (!run || typeof run !== 'object' || Array.isArray(run)) throw new Error(`Cannot sanitize ${file}: invalid run`);
+        const dispatched: unknown = run.dispatched;
+        if (dispatched === undefined || dispatched === null) continue;
+        if (typeof dispatched !== 'object' || Array.isArray(dispatched)) throw new Error(`Cannot sanitize ${file}: invalid dispatched prompt`);
+        if ('text' in dispatched) {
+          delete (dispatched as Record<string, unknown>).text;
+          changed = true;
+        }
+      }
+      if (changed) await put(file, JSON.stringify(legacy, null, 2));
+    }
+  }
   if (md) {
     await put('prompt.md', clean(session.prompt.resolved) + '\n');
     await put('report.md', sessionMarkdown(session));

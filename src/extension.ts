@@ -67,6 +67,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
   const scratch = path.join(storageRoot, 'scratch');
   await fs.mkdir(scratch, { recursive: true });
   const store = await ensureStore(storageRoot);
+  // Repair persisted runs before any controller or command can cache a session.
+  let interrupted: string[] = [];
+  try {
+    interrupted = await store.markInterrupted();
+  } catch (e) {
+    logger.error('startup interruption repair failed', e);
+  }
   const library = new PromptLibrary(storageRoot);
 
   const registry = new ProviderRegistry(() => {
@@ -431,7 +438,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
   // ---- startup work (does not block activation) ----
   const ready = (async () => {
     try {
-      const interrupted = await store.markInterrupted();
       if (interrupted.length)
         vscode.window.showWarningMessage(`${interrupted.length} session(s) were interrupted when VS Code last stopped. Their agents are marked INTERRUPTED.`, 'Open history').then(
           (c) => c && vscode.commands.executeCommand('aiCompareStudio.openSessionHistory'),
