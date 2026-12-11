@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.8
+
+- Fixed: exports (`session.json`, `metadata.json`) contained the composed prompt of every run, including the bodies of attached files. They are now left out, old export files are cleaned up, and the docs and the export dialog say exactly what an export contains.
+- Fixed: a session loaded twice (for example after a restart) became two copies, so runs, reviews and judge results added through one copy could be lost. Each session is now loaded once and shared.
+- Fixed: a deleted or expired session stayed in memory and could be written back to disk.
+- Fixed: starting a second VS Code window marked the first window's running agents as INTERRUPTED. Sessions now record which window owns them, and a window only repairs sessions whose owner is gone.
+- Exports of the same session are queued, also across windows, and wait at most 60 seconds for each other.
+- Added `.gitattributes` (LF line endings) and corrected the version in `package-lock.json`.
+
 ## 0.1.7
 
 - Fixed: after a run was rejected as "not signed in", the agent stayed "needs-setup" even after you signed in, and Test connection was greyed out. Re-check now forgets the old failure and shows "sign-in unverified" again, Test connection is available for any installed, enabled agent, and the message says to press Re-check after signing in.
