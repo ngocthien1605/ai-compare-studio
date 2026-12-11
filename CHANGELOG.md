@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.10
 
 - Added: Grok CLI (`grok`, tested with 2.0.15) is the fifth agent. It streams its answer, reports token totals and tool activity, can be picked per run, and has its model list read from `grok models`. The sign-in line comes from `grok whoami` without showing the account name, and `XAI_API_KEY` counts too. The app also looks in `~/.grok/bin`, where Grok's installer puts the program.
 - Added: how Grok is limited. Read-only (workspace context) uses a tool allow-list plus deny rules; a write and a shell command were refused when tested. Grok has no switch to turn every tool off, so "no tools" keeps only a task-list tool and the Agents page says so. The Grok sandbox does nothing on Windows, so implementation mode is blocked unless you turn on `aiCompareStudio.security.allowUnrestrictedAgents`. The confirmation dialog says the data goes to xAI, or to Cursor if you signed in through cursor.com. `~/.grok` is on the list of folders that are never sent.

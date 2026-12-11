@@ -2,7 +2,7 @@
   "name": "ai-compare-studio",
   "displayName": "AI Compare Studio",
   "description": "Run one prompt on several AI coding agents (Claude Code, Codex, Copilot CLI, PI, Grok) through their official CLIs, then compare, review and judge the results.",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publisher": "thien-local",
   "license": "MIT",
   "private": true,
