@@ -498,6 +498,7 @@
     "test:integration": "vitest run tests/integration",
     "test:e2e": "node scripts/e2e-vscode.mjs",
     "test:ui": "node scripts/ui-check.mjs",
+    "test:vscode-ui": "node scripts/ui-drive.mjs",
     "package": "vsce package --no-dependencies --no-rewrite-relative-links",
     "vscode:prepublish": "npm run build"
   },

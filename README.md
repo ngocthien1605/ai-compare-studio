@@ -60,6 +60,7 @@ npm test               # unit and integration tests (mock command-line programs,
 npm run build          # Webview (Vite) and extension (esbuild)
 npm run test:ui        # headless Chrome check of the built Webview (needs Chrome or Edge)
 npm run test:e2e       # starts a separate VS Code with the extension loaded
+npm run test:vscode-ui # drives a separate VS Code window with keyboard and mouse (Playwright over CDP)
 $env:LIVE = "1"; npx vitest run tests/live   # real agents, tiny prompts, uses a little quota
 ```
 
