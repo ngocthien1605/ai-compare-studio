@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ClaudeAdapter } from '../../src/providers/claude';
 import { CodexAdapter } from '../../src/providers/codex';
 import { PiAdapter } from '../../src/providers/pi';
+import { GrokAdapter } from '../../src/providers/grok';
 import { CopilotAdapter, COPILOT_MAX_PROMPT_CHARS } from '../../src/providers/copilot';
 import { UnsupportedError, type ExecInput } from '../../src/providers/base';
 import { securityProblems } from '../../src/core/orchestrator';
@@ -53,6 +54,24 @@ describe('command construction', () => {
     expect(() => new PiAdapter().buildExecutionRequest(base({ access: 'workspace-write' }))).toThrow(UnsupportedError);
     expect(new PiAdapter().buildExecutionRequest(base({ access: 'workspace-write', allowUnrestricted: true })).args.join(' ')).toContain('edit,write');
   });
+  it('Grok: prompt on stdin, tool allow-list plus deny rules, no memory; implementation needs an opt-in', () => {
+    const a = new GrokAdapter();
+    const ro = a.buildExecutionRequest(base({ access: 'read-only' }));
+    expect(ro.stdin).toBe('hello');
+    expect(ro.args.slice(0, 3)).toEqual(['-p', '--output-format', 'streaming-json']);
+    expect(ro.args).toEqual(expect.arrayContaining(['--no-memory', '--no-subagents', '--disable-web-search']));
+    expect(ro.args[ro.args.indexOf('--tools') + 1]).toBe('read_file,list_dir,grep,glob');
+    const denied = ro.args.flatMap((x, i) => (x === '--deny' ? [ro.args[i + 1]] : []));
+    expect(denied).toEqual(expect.arrayContaining(['write', 'search_replace', 'run_terminal_command']));
+    const nt = a.buildExecutionRequest(base({ access: 'no-tools', model: 'grok-4.7' }));
+    expect(nt.args[nt.args.indexOf('--tools') + 1]).toBe('todo_write');
+    expect(nt.args[nt.args.indexOf('--model') + 1]).toBe('grok-4.7');
+    expect(nt.args).not.toContain('hello');
+    expect(() => a.buildExecutionRequest(base({ access: 'workspace-write' }))).toThrow(UnsupportedError);
+    const w = a.buildExecutionRequest(base({ access: 'workspace-write', allowUnrestricted: true }));
+    expect(w.security).toMatchObject({ access: 'unrestricted', approvalsBypassed: true });
+    expect(w.args).not.toContain('--tools');
+  });
   it('Copilot: prompt travels in -p with a size limit, tools are denied', () => {
     const a = new CopilotAdapter();
     const r = a.buildExecutionRequest(base({ access: 'read-only' }));
@@ -62,7 +81,7 @@ describe('command construction', () => {
     expect(() => a.buildExecutionRequest(base({ access: 'workspace-write' }))).toThrow(UnsupportedError);
   });
   it('no provider uses a permission-bypass flag in any mode', () => {
-    for (const a of [new ClaudeAdapter(), new CodexAdapter(), new CopilotAdapter(), new PiAdapter()]) {
+    for (const a of [new ClaudeAdapter(), new CodexAdapter(), new CopilotAdapter(), new PiAdapter(), new GrokAdapter()]) {
       for (const access of ['no-tools', 'read-only', 'workspace-write'] as const) {
         try {
           const r = a.buildExecutionRequest(base({ access, allowUnrestricted: false }));
@@ -80,6 +99,7 @@ describe('capabilities and security gating', () => {
     expect(new CodexAdapter().getCapabilities().noTools).toBe('none');
     expect(new CopilotAdapter().getCapabilities().usage).toBe(false);
     expect(new PiAdapter().getCapabilities().resume).toBe(false);
+    expect(new GrokAdapter().getCapabilities()).toMatchObject({ workspaceWrite: 'none', cost: false, usage: true, stdinPrompt: true });
   });
   it('blocks write access for providers without a write boundary unless opted in', () => {
     const copilot = new CopilotAdapter();

@@ -1,7 +1,7 @@
 {
   "name": "ai-compare-studio",
   "displayName": "AI Compare Studio",
-  "description": "Run one prompt on several AI coding agents (Claude Code, Codex, Copilot CLI, PI) through their official CLIs, then compare, review and judge the results.",
+  "description": "Run one prompt on several AI coding agents (Claude Code, Codex, Copilot CLI, PI, Grok) through their official CLIs, then compare, review and judge the results.",
   "version": "0.1.9",
   "publisher": "thien-local",
   "license": "MIT",
@@ -24,6 +24,7 @@
     "codex",
     "copilot",
     "pi",
+    "grok",
     "compare"
   ],
   "main": "./dist/extension.js",
@@ -250,7 +251,8 @@
             "claude",
             "codex",
             "copilot",
-            "pi"
+            "pi",
+            "grok"
           ],
           "markdownDescription": "Providers shown in the Studio. Disabled providers are never started."
         },
@@ -272,7 +274,7 @@
           },
           "default": {},
           "scope": "machine",
-          "markdownDescription": "Full path to a provider CLI, keyed by provider id (`claude`, `codex`, `copilot`, `pi`). Machine scope: a workspace cannot change it."
+          "markdownDescription": "Full path to a provider CLI, keyed by provider id (`claude`, `codex`, `copilot`, `pi`, `grok`). Machine scope: a workspace cannot change it."
         },
         "aiCompareStudio.providers.models": {
           "type": "object",
@@ -463,7 +465,7 @@
           "type": "boolean",
           "default": false,
           "scope": "machine",
-          "markdownDescription": "Allow providers that can only run with all tools approved (Copilot CLI, PI) to run in implementation mode. Off by default."
+          "markdownDescription": "Allow providers that can only run with all tools approved (Copilot CLI, PI, Grok CLI) to run in implementation mode. Off by default."
         },
         "aiCompareStudio.customAgents": {
           "type": "array",

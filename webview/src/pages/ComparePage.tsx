@@ -321,7 +321,7 @@ export function ComparePage() {
             </select>
           </label>
         </div>
-        <div className="agentpick tiles" role="group" aria-label="Choose agents">
+        <div className="agentpick tiles" data-count={enabledProviders.length} role="group" aria-label="Choose agents">
           {enabledProviders.length === 0 && <span className="muted">No agent is enabled. Open the Agents page.</span>}
           {enabledProviders.map((p) => (
             <label key={p.id} className={p.installed ? '' : 'off'} title={p.health.message}>

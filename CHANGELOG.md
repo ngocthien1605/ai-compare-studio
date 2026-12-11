@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Added: Grok CLI (`grok`, tested with 2.0.15) is the fifth agent. It streams its answer, reports token totals and tool activity, can be picked per run, and has its model list read from `grok models`. The sign-in line comes from `grok whoami` without showing the account name, and `XAI_API_KEY` counts too. The app also looks in `~/.grok/bin`, where Grok's installer puts the program.
+- Added: how Grok is limited. Read-only (workspace context) uses a tool allow-list plus deny rules; a write and a shell command were refused when tested. Grok has no switch to turn every tool off, so "no tools" keeps only a task-list tool and the Agents page says so. The Grok sandbox does nothing on Windows, so implementation mode is blocked unless you turn on `aiCompareStudio.security.allowUnrestrictedAgents`. The confirmation dialog says the data goes to xAI, or to Cursor if you signed in through cursor.com. `~/.grok` is on the list of folders that are never sent.
+- Changed: with five agents the Agents page and the picker use three columns (one row of five when the page is very wide). The answer grid shows five answers as 3 + 2.
+- New setting default: `aiCompareStudio.providers.enabled` now includes `grok`. If you saved your own list, add `grok` to it or press Enable on the Grok card.
+- Tests: Grok parser tests on real captured output, command-line tests for each access level, 20 new layout checks for five agents (90 in total), the real-agent window test now runs five agents (37 checks), and live tests for a Grok workspace read, a refused write and a cancelled run.
+
 ## 0.1.9
 
 - Fixed: the Codex card could show a Codex warning line ("could not create PATH aliases") as the sign-in text. It now shows the "Logged in" line.

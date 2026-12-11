@@ -36,12 +36,13 @@ export function defaultExtraDirs(platform: NodeJS.Platform = process.platform, e
   if (platform === 'win32') {
     return [
       path.join(home, '.local', 'bin'),
+      path.join(home, '.grok', 'bin'),
       env.APPDATA ? path.join(env.APPDATA, 'npm') : '',
       env.LOCALAPPDATA ? path.join(env.LOCALAPPDATA, 'Programs', 'nodejs') : '',
       env.ProgramFiles ? path.join(env.ProgramFiles, 'nodejs') : '',
     ].filter(Boolean);
   }
-  return [path.join(home, '.local', 'bin'), '/usr/local/bin', path.join(home, '.npm-global', 'bin')];
+  return [path.join(home, '.local', 'bin'), path.join(home, '.grok', 'bin'), '/usr/local/bin', path.join(home, '.npm-global', 'bin')];
 }
 
 /** Find an executable by name using PATH x PATHEXT plus extra folders. Returns an absolute path or undefined. */

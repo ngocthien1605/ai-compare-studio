@@ -23,7 +23,7 @@ export interface ExecInput {
   promptFilePath?: string;
   /** Claude-style tool allow list for implementation runs. */
   allowedTools?: string[];
-  /** Provider can only run with every tool approved (Copilot, PI). The orchestrator sets this after an explicit opt-in. */
+  /** Provider can only run with every tool approved (Copilot, PI, Grok). The orchestrator sets this after an explicit opt-in. */
   allowUnrestricted?: boolean;
 }
 

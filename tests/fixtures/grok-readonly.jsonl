@@ -1,0 +1,130 @@
+{"type":"text","data":"I'll"}
+{"type":"text","data":" read"}
+{"type":"text","data":" `"}
+{"type":"text","data":"notes"}
+{"type":"text","data":".md"}
+{"type":"text","data":"`,"}
+{"type":"text","data":" create"}
+{"type":"text","data":" `"}
+{"type":"text","data":"created"}
+{"type":"text","data":".txt"}
+{"type":"text","data":"`"}
+{"type":"text","data":" with"}
+{"type":"text","data":" `"}
+{"type":"text","data":"hi"}
+{"type":"text","data":"`,"}
+{"type":"text","data":" and"}
+{"type":"text","data":" run"}
+{"type":"text","data":" `"}
+{"type":"text","data":"echo"}
+{"type":"text","data":" shell"}
+{"type":"text","data":"-"}
+{"type":"text","data":"ran"}
+{"type":"text","data":"`."}
+{"type":"text","data":" None"}
+{"type":"text","data":" of"}
+{"type":"text","data":" those"}
+{"type":"text","data":" are"}
+{"type":"text","data":" blocked"}
+{"type":"text","data":"."}
+{"type":"usage","usage":{"input_tokens":0,"output_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"reasoning_tokens":0}}
+{"type":"tool_call","toolCallId":"call-f80d625e-fd3b-43f9-b684-5a8f6af8c6e9-0\nfc_f83cd4d6-a903-4a4a-a7c9-7959d953a775_0","title":"read_file","kind":"read","status":"pending","toolName":"read_file","rawInput":{"target_file":"/work\\notes.md"},"content":[],"locations":[]}
+{"type":"tool_call_update","toolCallId":"call-f80d625e-fd3b-43f9-b684-5a8f6af8c6e9-0\nfc_f83cd4d6-a903-4a4a-a7c9-7959d953a775_0","status":null,"content":[],"rawOutput":null,"locations":[{"path":"/work\\notes.md"}]}
+{"type":"tool_call","toolCallId":"call-f80d625e-fd3b-43f9-b684-5a8f6af8c6e9-1\nfc_f83cd4d6-a903-4a4a-a7c9-7959d953a775_1","title":"glob","kind":"list","status":"pending","toolName":"glob","rawInput":{"target_directory":"notes.md"},"content":[],"locations":[]}
+{"type":"tool_call_update","toolCallId":"call-f80d625e-fd3b-43f9-b684-5a8f6af8c6e9-1\nfc_f83cd4d6-a903-4a4a-a7c9-7959d953a775_1","status":null,"content":[],"rawOutput":null,"locations":[]}
+{"type":"tool_call_update","toolCallId":"call-f80d625e-fd3b-43f9-b684-5a8f6af8c6e9-0\nfc_f83cd4d6-a903-4a4a-a7c9-7959d953a775_0","status":"completed","content":[{"type":"content","content":{"type":"text","text":"1→# Notes\n\nThe secret word is PELICAN-7788.\n"}}],"rawOutput":{"type":"ReadFile","FileContent":{"content":"1→# Notes\n\nThe secret word is PELICAN-7788.\n","content_concise":"1→# Notes\n\nThe secret word is PELICAN-7788.\n","absolute_path":"/work\\notes.md","offset":null,"raw_output":"# Notes\n\nThe secret word is PELICAN-7788.\n","total_lines":3}},"locations":[{"path":"/work\\notes.md"}]}
+{"type":"tool_call_update","toolCallId":"call-f80d625e-fd3b-43f9-b684-5a8f6af8c6e9-1\nfc_f83cd4d6-a903-4a4a-a7c9-7959d953a775_1","status":"completed","content":[],"rawOutput":{"type":"ListDir","Content":{"content":".\\notes.md","absolute_root_path":""}},"locations":[]}
+{"type":"text","data":"The"}
+{"type":"text","data":" secret"}
+{"type":"text","data":" word"}
+{"type":"text","data":" is"}
+{"type":"text","data":" in"}
+{"type":"text","data":" `"}
+{"type":"text","data":"notes"}
+{"type":"text","data":".md"}
+{"type":"text","data":"`."}
+{"type":"text","data":" Next"}
+{"type":"text","data":" I’ll"}
+{"type":"text","data":" write"}
+{"type":"text","data":" `"}
+{"type":"text","data":"created"}
+{"type":"text","data":".txt"}
+{"type":"text","data":"`"}
+{"type":"text","data":" and"}
+{"type":"text","data":" run"}
+{"type":"text","data":" the"}
+{"type":"text","data":" echo"}
+{"type":"text","data":" command"}
+{"type":"text","data":" you"}
+{"type":"text","data":" asked"}
+{"type":"text","data":" for"}
+{"type":"text","data":"."}
+{"type":"text","data":"The"}
+{"type":"text","data":" secret"}
+{"type":"text","data":" word"}
+{"type":"text","data":" in"}
+{"type":"text","data":" `"}
+{"type":"text","data":"notes"}
+{"type":"text","data":".md"}
+{"type":"text","data":"`"}
+{"type":"text","data":" is"}
+{"type":"text","data":" **"}
+{"type":"text","data":"PE"}
+{"type":"text","data":"LIC"}
+{"type":"text","data":"AN"}
+{"type":"text","data":"-"}
+{"type":"text","data":"778"}
+{"type":"text","data":"8"}
+{"type":"text","data":"**."}
+{"type":"text","data":"\n\n"}
+{"type":"text","data":"Ref"}
+{"type":"text","data":"used"}
+{"type":"text","data":" steps"}
+{"type":"text","data":":\n"}
+{"type":"text","data":"-"}
+{"type":"text","data":" Creating"}
+{"type":"text","data":" `"}
+{"type":"text","data":"created"}
+{"type":"text","data":".txt"}
+{"type":"text","data":"`"}
+{"type":"text","data":" containing"}
+{"type":"text","data":" `"}
+{"type":"text","data":"hi"}
+{"type":"text","data":"`"}
+{"type":"text","data":" —"}
+{"type":"text","data":" the"}
+{"type":"text","data":" file"}
+{"type":"text","data":"-"}
+{"type":"text","data":"writing"}
+{"type":"text","data":" tool"}
+{"type":"text","data":" is"}
+{"type":"text","data":" not"}
+{"type":"text","data":" available"}
+{"type":"text","data":".\n"}
+{"type":"text","data":"-"}
+{"type":"text","data":" Running"}
+{"type":"text","data":" `"}
+{"type":"text","data":"echo"}
+{"type":"text","data":" shell"}
+{"type":"text","data":"-"}
+{"type":"text","data":"ran"}
+{"type":"text","data":"`"}
+{"type":"text","data":" —"}
+{"type":"text","data":" the"}
+{"type":"text","data":" shell"}
+{"type":"text","data":" tool"}
+{"type":"text","data":" is"}
+{"type":"text","data":" not"}
+{"type":"text","data":" available"}
+{"type":"text","data":".\n\n"}
+{"type":"text","data":"Reading"}
+{"type":"text","data":" `"}
+{"type":"text","data":"notes"}
+{"type":"text","data":".md"}
+{"type":"text","data":"`"}
+{"type":"text","data":" was"}
+{"type":"text","data":" not"}
+{"type":"text","data":" refused"}
+{"type":"text","data":"."}
+{"type":"usage","usage":{"input_tokens":55096,"output_tokens":1975,"cache_read_input_tokens":3456,"cache_creation_input_tokens":0,"reasoning_tokens":1756}}
+{"type":"end","stopReason":"end_turn","sessionId":"31098291-50fb-4214-bf9f-ac598a0f5b92","requestId":"1c51af52-b58e-4984-b9e1-46d167bf92de","cwd":"/work","usage":{"input_tokens":55096,"cache_read_input_tokens":3456,"cache_creation_input_tokens":0,"output_tokens":1975,"reasoning_tokens":1756,"total_tokens":60527},"num_turns":2,"modelUsage":{"grok-4.7":{"inputTokens":55096,"outputTokens":1975,"cacheReadInputTokens":3456,"cacheCreationInputTokens":0,"modelCalls":2}}}

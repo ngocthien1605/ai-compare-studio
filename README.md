@@ -2,11 +2,11 @@
 
 A VS Code extension that sends **one prompt to several AI agent command-line tools at the same time**, streams their answers side by side, and then helps you compare, cross-review, score and merge them. It is local first: it has no server, no telemetry and makes no network calls of its own.
 
-> Status: version 0.1.0, built and tested on Windows 11 with VS Code 1.150. Claude Code, OpenAI Codex, GitHub Copilot CLI and PI Agent were each run live through the Studio with small prompts. Implementation mode (agents writing code in worktrees) was not run with real agents. See [provider capabilities](docs/provider-capabilities.md) for the exact status of each.
+> Status: version 0.1.0, built and tested on Windows 11 with VS Code 1.150. Claude Code, OpenAI Codex, GitHub Copilot CLI, PI Agent and Grok CLI were each run live through the Studio with small prompts. Implementation mode (agents writing code in worktrees) was not run with real agents. See [provider capabilities](docs/provider-capabilities.md) for the exact status of each.
 
 ## What it does
 
-- **Compare responses**: the same prompt goes to Claude Code, OpenAI Codex, GitHub Copilot CLI, PI Agent and any custom command-line agent you trust. Every run records the exact text sent and its hash, so you can prove the agents got the same prompt.
+- **Compare responses**: the same prompt goes to Claude Code, OpenAI Codex, GitHub Copilot CLI, PI Agent, Grok CLI and any custom command-line agent you trust. Every run records the exact text sent and its hash, so you can prove the agents got the same prompt.
 - **Compare implementations**: each agent works in its own Git worktree from the same commit. You compare diffs and optional verify-command results. Nothing is merged, pushed or deleted for you.
 - **Cross review**: agents review each other's answers.
 - **AI judge**: a rubric with weights that total 100, blind and shuffled by default. The judge only gives scores per criterion; the extension calculates the weighted total.

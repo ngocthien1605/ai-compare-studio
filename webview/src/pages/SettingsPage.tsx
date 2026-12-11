@@ -126,7 +126,7 @@ export function SettingsPage() {
             }
           />
         </label>
-        <p className="muted small">Always left out, whatever you set here: .env files, private keys, credential folders (.aws, .ssh, .codex, .gemini), Terraform state and database backups.</p>
+        <p className="muted small">Always left out, whatever you set here: .env files, private keys, credential folders (.aws, .ssh, .codex, .gemini, .grok), Terraform state and database backups.</p>
       </section>
       <section className="card pad stack" aria-label="Enabled agents">
         <h3>Enabled and default agents</h3>

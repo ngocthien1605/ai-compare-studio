@@ -5,6 +5,7 @@ import type { AdapterContext, ProviderAdapter } from './base';
 import { ClaudeAdapter } from './claude';
 import { CodexAdapter } from './codex';
 import { PiAdapter } from './pi';
+import { GrokAdapter } from './grok';
 import { CopilotAdapter } from './copilot';
 import { CustomAdapter, customAgentHash, parseCustomAgents } from './custom';
 
@@ -18,7 +19,7 @@ export interface ProviderSettings {
 }
 
 export class ProviderRegistry {
-  private readonly builtins: ProviderAdapter[] = [new ClaudeAdapter(), new CodexAdapter(), new CopilotAdapter(), new PiAdapter()];
+  private readonly builtins: ProviderAdapter[] = [new ClaudeAdapter(), new CodexAdapter(), new CopilotAdapter(), new PiAdapter(), new GrokAdapter()];
   private readonly launches = new Map<string, LaunchSpec>();
   private readonly statuses = new Map<string, ProviderStatus>();
   private readonly lastRuns = new Map<string, NonNullable<ProviderStatus['lastRun']>>();

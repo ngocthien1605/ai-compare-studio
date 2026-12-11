@@ -18,7 +18,7 @@ export function readSettings(get: Get): StudioSettings {
   const rubric = get('evaluation.defaultRubric', DEFAULT_RUBRIC);
   return {
     providers: {
-      enabled: strs(get('providers.enabled', null), ['claude', 'codex', 'copilot', 'pi']),
+      enabled: strs(get('providers.enabled', null), ['claude', 'codex', 'copilot', 'pi', 'grok']),
       default: strs(get('providers.default', null), ['claude', 'codex']),
       executablePaths: strMap(get('providers.executablePaths', {})),
       models: strMap(get('providers.models', {})),

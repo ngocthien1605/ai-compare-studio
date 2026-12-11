@@ -1,0 +1,3 @@
+{"type":"text","data":"pong"}
+{"type":"usage","usage":{"input_tokens":15218,"output_tokens":30,"cache_read_input_tokens":2560,"cache_creation_input_tokens":0,"reasoning_tokens":29}}
+{"type":"end","stopReason":"end_turn","sessionId":"b88e4141-9107-46af-8504-4de4f2e49945","requestId":"2bf880cd-0f6a-41f5-9a85-4e78b2bfdb79","cwd":"/work","usage":{"input_tokens":15218,"cache_read_input_tokens":2560,"cache_creation_input_tokens":0,"output_tokens":30,"reasoning_tokens":29,"total_tokens":17808},"num_turns":1,"modelUsage":{"grok-4.7":{"inputTokens":15218,"outputTokens":30,"cacheReadInputTokens":2560,"cacheCreationInputTokens":0,"modelCalls":1}}}

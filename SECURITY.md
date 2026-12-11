@@ -8,7 +8,7 @@ This extension is a local project and is not published to any marketplace. If yo
 
 The full explanation is in [docs/security.md](docs/security.md). In short:
 
-- It makes **no network requests of its own** and has **no telemetry**. Data leaves your computer only because an agent command-line tool you chose (Claude Code, Codex, Copilot, PI or a custom one) contacts its own provider.
+- It makes **no network requests of its own** and has **no telemetry**. Data leaves your computer only because an agent command-line tool you chose (Claude Code, Codex, Copilot, PI, Grok or a custom one) contacts its own provider.
 - It starts programs with an **argument list** and never builds a shell command string.
 - It never uses an "approve everything" flag by default and never reads or copies sign-in tokens.
 - **Read-only is not a sandbox.** For each agent the extension states which limits the tool itself enforces and which it does not. If a limit cannot be enforced, the run is blocked (strict policy) or you are asked first (standard policy).

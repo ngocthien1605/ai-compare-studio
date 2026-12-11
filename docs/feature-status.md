@@ -9,7 +9,8 @@ Honest status of every area in the original brief. "Verified" means I ran it her
 | Claude Code adapter                               | Done. **Verified live** (2.1.341): detection, streaming, tools-off, read-only, cancel, a run through the real extension host       |
 | OpenAI Codex adapter                              | Done. **Verified live** (0.173.0): detection, run, read-only limits on Windows                                                     |
 | GitHub Copilot CLI adapter                        | Implemented. Not-signed-in error path **verified live**. Signed-in runs and the tool deny lists **not verified** (not signed in)   |
-| PI Agent adapter                                  | Implemented from official docs. **Not run live** (not installed; you chose to defer)                                               |
+| PI Agent adapter                                  | **Verified live** (1.9.1, through OpenRouter)                                                                                      |
+| Grok CLI adapter                                  | **Verified live** (2.0.15, signed in through cursor.com): answer, tokens, read-only refusals, cancel                               |
 | Custom CLI agent                                  | Done. Tested with mocks. Needs explicit trust bound to a config hash                                                               |
 | Capability detection, honest "unsupported"        | Done: each adapter reports streaming, resume, tools-off, read-only, write, usage, cost, prompt limits and notes; the UI shows them |
 | Foundry, Azure OpenAI, Ollama, MCP, remote agents | **Not built.** Extension point exists; see azure-roadmap.md                                                                        |

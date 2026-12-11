@@ -143,7 +143,7 @@ export function AgentsPage() {
       <p className="muted small">
         These are command-line tools already installed on your computer. AI Compare Studio runs them with your own sign-in and never reads their stored tokens. It does not install anything for you.
       </p>
-      <div className="agent-cards">
+      <div className="agent-cards" data-count={s.providers.length}>
         {s.providers.map((p) => (
           <Card key={p.id} p={p} />
         ))}

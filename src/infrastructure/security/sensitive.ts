@@ -42,6 +42,7 @@ export const SENSITIVE_PATTERNS = [
   '**/.gnupg/**',
   '**/.codex/**',
   '**/.gemini/**',
+  '**/.grok/**',
   '**/.copilot/**',
   '**/.claude/.credentials*',
   '*.bacpac',

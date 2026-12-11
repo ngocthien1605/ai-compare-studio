@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ClaudeParser } from '../../src/providers/claude';
 import { CodexParser } from '../../src/providers/codex';
 import { PiParser } from '../../src/providers/pi';
+import { GrokParser } from '../../src/providers/grok';
 import { LineSplitter } from '../../src/infrastructure/process/runner';
 import type { AgentEvent } from '../../src/core/types';
 import type { OutputParser } from '../../src/providers/base';
@@ -94,6 +95,31 @@ describe('PiParser (documented schema)', () => {
     expect(text(ev)).toBe('Hi');
     expect(ev.find((e) => e.kind === 'usage')).toMatchObject({ usage: { totalTokens: 12, costUsd: 0.001 } });
     expect(JSON.stringify(ev)).not.toContain('hidden');
+  });
+});
+
+// Grok fixtures are real "grok -p --output-format streaming-json" output (Grok CLI 2.0.15), with the skill list and the folder name removed.
+describe('GrokParser (real captured output)', () => {
+  it('streams the answer and reports token totals, session id and done', () => {
+    const ev = run(new GrokParser(), fx('grok-notools.jsonl'));
+    expect(text(ev)).toBe('pong');
+    expect(ev.find((e) => e.kind === 'session')).toMatchObject({ sessionId: 'b88e4141-9107-46af-8504-4de4f2e49945' });
+    expect(ev.find((e) => e.kind === 'usage')).toMatchObject({ usage: { inputTokens: 15218, outputTokens: 30, cachedTokens: 2560, totalTokens: 17808 } });
+    expect(ev.at(-1)).toEqual({ kind: 'done', ok: true });
+    expect(ev.filter((e) => e.kind === 'usage')).toHaveLength(1); // the zero-valued interim usage lines are ignored
+  });
+  it('reports tool calls and keeps text before and after a tool call apart', () => {
+    const ev = run(new GrokParser(), fx('grok-readonly.jsonl'));
+    const tools = ev.filter((e) => e.kind === 'tool');
+    expect(tools.map((t) => (t as { name: string }).name)).toContain('read_file');
+    expect(tools.some((t) => (t as { status: string }).status === 'completed')).toBe(true);
+    expect(text(ev)).toMatch(/blocked\.\n\nThe secret word/);
+    expect(text(ev)).toContain('PELICAN-7788');
+  });
+  it('turns an error line into an error event and a non-final stop reason into a failed run', () => {
+    const ev = run(new GrokParser(), '{"type":"error","message":"Not signed in. Run grok login"}\n{"type":"end","stopReason":"cancelled","usage":{"total_tokens":1}}\n');
+    expect(ev).toContainEqual({ kind: 'error', message: 'Not signed in. Run grok login' });
+    expect(ev.at(-1)).toEqual({ kind: 'done', ok: false });
   });
 });
 

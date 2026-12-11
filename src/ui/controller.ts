@@ -31,6 +31,7 @@ export const PROVIDER_PARTY: Record<string, string> = {
   codex: 'OpenAI (Codex model inference, through the local Codex CLI)',
   copilot: 'GitHub / Microsoft (Copilot service, through the local Copilot CLI)',
   pi: 'the model provider configured in PI (through the local PI CLI)',
+  grok: 'xAI, or Cursor if you signed in to Grok through cursor.com (through the local Grok CLI)',
 };
 
 const LOGIN_COMMAND: Record<string, string> = {
@@ -38,6 +39,7 @@ const LOGIN_COMMAND: Record<string, string> = {
   codex: 'codex login',
   copilot: 'copilot',
   pi: 'pi auth login',
+  grok: 'grok login',
 };
 
 export interface ControllerDeps {

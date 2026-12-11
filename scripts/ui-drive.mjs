@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fromArg = process.argv.find((a) => a.startsWith('--from='));
 const extRoot = fromArg ? fromArg.slice('--from='.length) : root;
-const live = process.argv.includes('--live'); // real agents (Claude, Codex, Copilot, PI) instead of the mock programs
+const live = process.argv.includes('--live'); // real agents (Claude, Codex, Copilot, PI, Grok) instead of the mock programs
 const shotDir = process.argv.find((a) => a.startsWith('--shots='))?.slice('--shots='.length);
 const exe = [process.env.VSCODE_EXE, join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Microsoft VS Code', 'Code.exe'), 'C:\\Program Files\\Microsoft VS Code\\Code.exe'].find(
   (p) => p && existsSync(p),
@@ -45,6 +45,8 @@ writeFileSync(
       : {
           // Claude and Codex answer "pong". Copilot plays the judge (and prints plain text like the real Copilot CLI).
           'aiCompareStudio.providers.executablePaths': { claude: join(fixtures, 'mock-claude.mjs'), codex: join(fixtures, 'mock-codex.mjs'), copilot: join(fixtures, 'mock-judgetext.mjs') },
+          // Only the three mocked agents are enabled, so this test never starts a real PI or Grok.
+          'aiCompareStudio.providers.enabled': ['claude', 'codex', 'copilot'],
         }),
   }),
 );
@@ -338,6 +340,7 @@ try {
     ['codex', 'OpenAI Codex'],
     ['copilot', 'GitHub Copilot CLI'],
     ['pi', 'PI Agent'],
+    ['grok', 'Grok CLI'],
   ];
   const badge = async (f, id) =>
     (
@@ -347,10 +350,10 @@ try {
         .innerText()
     ).trim();
   if (live) {
-    await flow('live: the four agents are detected', async () => {
+    await flow('live: the five agents are detected', async () => {
       const f = await tab('Agents');
       await f.getByRole('button', { name: 'Re-check all' }).click();
-      await until('all four cards', async () => (await Promise.all(LIVE.map(([id]) => f.locator('[data-testid="provider-' + id + '"]').count()))).every((n) => n === 1));
+      await until('all five cards', async () => (await Promise.all(LIVE.map(([id]) => f.locator('[data-testid="provider-' + id + '"]').count()))).every((n) => n === 1));
       await sleep(4000);
       for (const [id] of LIVE) {
         const b = await badge(f, id);
@@ -359,7 +362,7 @@ try {
       await shot('10-live-agents');
     });
 
-    await flow('live: run all four on the attached file', async () => {
+    await flow('live: run all five on the attached file', async () => {
       const f = await tab('Compare');
       await f.locator('textarea[aria-label="Shared prompt"]').fill('What is the secret word in the attached file? Reply with only that word.');
       const group = f.getByRole('group', { name: 'Choose agents' });
@@ -367,10 +370,10 @@ try {
         const box = group.locator('label', { hasText: name }).locator('input[type=checkbox]').first();
         if (!(await box.isChecked())) await box.check();
       }
-      check('Claude, Codex, Copilot and PI are ticked', true);
+      check('Claude, Codex, Copilot, PI and Grok are ticked', true);
       await f.getByRole('button', { name: 'Run All', exact: true }).click();
       const d = await approve();
-      check('the confirmation dialog names every provider the data goes to', LIVE.every(([, n]) => d.includes(n.split(' ')[0])) || /four|4 agents/i.test(d), d);
+      check('the confirmation dialog names every provider the data goes to', LIVE.every(([, n]) => d.includes(n.split(' ')[0])) || /five|5 agents/i.test(d), d);
       const done = async () => {
         const out = [];
         for (const [id] of LIVE) {
@@ -379,7 +382,7 @@ try {
         }
         return out.every((t) => /Completed|Failed|Cancelled|Timed out/i.test(t)) ? out : undefined;
       };
-      const statuses = await until('all four agents to finish', done, 420000);
+      const statuses = await until('all five agents to finish', done, 420000);
       await shot('11-live-run');
       for (let i = 0; i < LIVE.length; i++) {
         const [id, name] = LIVE[i];
@@ -403,12 +406,12 @@ try {
         'the ranking',
         async () => {
           const t = await ranking.innerText();
-          // the judge (Claude) does not score its own answer, so the other three must be ranked
+          // the judge (Claude) does not score its own answer, so the other four must be ranked
           return LIVE.slice(1).every(([, n]) => t.includes(n)) ? t : undefined;
         },
         240000,
       );
-      check('the judge ranked the other three agents (not its own answer)', !!rt);
+      check('the judge ranked the other four agents (not its own answer)', !!rt);
       await shot('12-live-judge');
       await f.getByRole('button', { name: 'Consolidate' }).click();
       await approve();

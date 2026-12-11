@@ -675,6 +675,21 @@ ul.plain {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* Five or six agents: three columns, and one row of five on a very wide page. */
+@container (min-width: 1100px) {
+  .agent-cards[data-count='5'],
+  .agent-cards[data-count='6'],
+  .agentpick.tiles[data-count='5'],
+  .agentpick.tiles[data-count='6'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width: 1400px) {
+  .agent-cards[data-count='5'],
+  .agentpick.tiles[data-count='5'] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
 @container (min-width: 1250px) {
   .panels.grid[data-wide='3'] {
     grid-template-columns: repeat(3, minmax(0, 1fr));

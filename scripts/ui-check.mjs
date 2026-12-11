@@ -188,6 +188,7 @@ const session = (n) => ({
     run('r2', 'codex', 'RUNNING', 'Streaming answer…'),
     run('r3', 'copilot', 'FAILED', '', { error: 'GitHub Copilot CLI is not signed in.' }),
     run('r4', 'pi', 'COMPLETED', 'Another answer'),
+    run('r5', 'grok', 'COMPLETED', 'A fifth answer'),
   ].slice(0, n),
   judgements: [],
   errors: [],
@@ -457,6 +458,41 @@ for (const [w, cols, answerCols] of [
   check(w + 'px: no horizontal page overflow on the Agents page', (await overflow(page)).doc <= w + 1);
   await page.screenshot({ path: join(shots, 'agents-dark-' + w + '.png') });
   check(w + 'px: no console errors', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+
+// 4b. a fifth agent (Grok CLI): tiles and cards go to three columns, or one row of five on a very wide page
+for (const [w, cols, answerCols] of [
+  [1500, 5, 3],
+  [1200, 3, 2],
+  [700, 2, 1],
+  [520, 1, 1],
+]) {
+  const { page, ctx, post, problems } = await open(w, 1000, DARK);
+  await post({ type: 'providers', providers: [...providers, prov('grok', 'Grok CLI')] });
+  await post({ type: 'session', session: session(5) });
+  await page.waitForSelector('[data-testid=agent-claude]');
+  await page.waitForFunction(() => document.querySelectorAll('.agentpick.tiles label').length === 5);
+  const rowsOf = async (sel) => [...new Set((await page.locator(sel).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).map((t) => Math.round(t / 2)))].length;
+  const rows = Math.ceil(5 / cols);
+  check(
+    w + 'px, five agents: the tiles form ' + cols + ' column(s)',
+    (await rowsOf('.agentpick.tiles label')) === rows,
+    'rows=' +
+      (await rowsOf('.agentpick.tiles label')) +
+      ' page=' +
+      (await page
+        .locator('.page')
+        .first()
+        .evaluate((e) => Math.round(e.getBoundingClientRect().width))),
+  );
+  check(w + 'px, five agents: the answers form ' + answerCols + ' column(s)', (await rowsOf('.agent')) === Math.ceil(5 / answerCols), 'rows=' + (await rowsOf('.agent')));
+  await page.locator('[role=tab]', { hasText: 'Agents' }).click();
+  await page.waitForSelector('[data-testid=provider-grok]');
+  check(w + 'px, five agents: the agent cards form ' + cols + ' column(s)', (await rowsOf('[data-testid^=provider-]')) === rows, 'rows=' + (await rowsOf('[data-testid^=provider-]')));
+  check(w + 'px, five agents: no horizontal page overflow', (await overflow(page)).doc <= w + 1);
+  if (w === 1500) await page.screenshot({ path: join(shots, 'agents-dark-five.png') });
+  check(w + 'px, five agents: no console errors', problems.length === 0, problems.join(' | '));
   await ctx.close();
 }
 

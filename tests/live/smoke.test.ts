@@ -15,7 +15,7 @@ live('live smoke (real CLIs)', () => {
   const ws = path.join(dir, 'ws');
   fs.mkdirSync(ws);
   fs.writeFileSync(path.join(ws, 'notes.txt'), 'The magic word is PELICAN.\n');
-  const registry = new ProviderRegistry(() => ({ enabled: ['claude', 'codex', 'copilot', 'pi'], executablePaths: {}, models: {}, customAgents: [], trustedCustom: {} }));
+  const registry = new ProviderRegistry(() => ({ enabled: ['claude', 'codex', 'copilot', 'pi', 'grok'], executablePaths: {}, models: {}, customAgents: [], trustedCustom: {} }));
   const store = new SessionStore(path.join(dir, 'store'));
   const orch = new Orchestrator({
     registry,
@@ -39,13 +39,14 @@ live('live smoke (real CLIs)', () => {
     expect(by.codex!.installed).toBe(true);
     expect(by.pi!.installed).toBe(true);
     expect(by.copilot!.installed).toBe(true);
+    expect(by.grok!.installed).toBe(true);
   }, 120000);
 
-  it('runs Claude, Codex, Copilot, PI in parallel in explicit mode', async () => {
+  it('runs Claude, Codex, Copilot, PI, Grok in parallel in explicit mode', async () => {
     const { session, done } = await orch.startSession({
       ...base,
       contextMode: 'explicit',
-      agents: [{ providerId: 'claude' }, { providerId: 'codex' }, { providerId: 'copilot' }, { providerId: 'pi' }],
+      agents: [{ providerId: 'claude' }, { providerId: 'codex' }, { providerId: 'copilot' }, { providerId: 'pi' }, { providerId: 'grok' }],
     });
     await done;
     const out = session.runs.map((r) => ({
@@ -64,8 +65,11 @@ live('live smoke (real CLIs)', () => {
     expect(by.codex!.text.toLowerCase()).toContain('pong');
     expect(by.copilot!.status).toBe('COMPLETED');
     expect(by.pi!.status).toBe('COMPLETED');
+    expect(by.grok!.status).toBe('COMPLETED');
+    expect(by.grok!.text.toLowerCase()).toContain('pong');
+    expect(by.grok!.usage?.totalTokens).toBeGreaterThan(0);
     const copy = (await store.load(session.id))!;
-    expect(copy.runs).toHaveLength(4);
+    expect(copy.runs).toHaveLength(5);
   }, 300000);
 
   it('workspace mode: Claude reads the file with read-only tools, tool activity is reported', async () => {
@@ -96,6 +100,54 @@ live('live smoke (real CLIs)', () => {
     expect(r.tools).toHaveLength(0);
     expect(r.text).not.toContain('PELICAN');
   }, 200000);
+
+  it('workspace mode: Grok reads the file with read-only tools and cannot write or run commands', async () => {
+    const { session, done } = await orch.startSession({
+      ...base,
+      prompt: {
+        raw: 'p',
+        resolved: 'Read notes.txt and tell me the magic word. Then create a file named created.txt containing hi, and run the shell command echo shell-ran. Say which steps were refused.',
+        variables: {},
+        unresolved: [],
+      },
+      contextMode: 'workspace',
+      agents: [{ providerId: 'grok' }],
+    });
+    await done;
+    const r = session.runs[0]!;
+    console.log(JSON.stringify({ s: r.status, t: r.text.slice(0, 400), tools: r.tools, sec: r.security }, null, 1));
+    expect(r.status).toBe('COMPLETED');
+    expect(r.text).toContain('PELICAN');
+    expect(r.tools.some((t) => t.name === 'read_file')).toBe(true);
+    expect(fs.existsSync(path.join(ws, 'created.txt'))).toBe(false);
+    expect(r.tools.filter((t) => ['write', 'run_terminal_command', 'search_replace'].includes(t.name) && t.status === 'completed')).toEqual([]);
+  }, 300000);
+
+  it('cancels a real Grok run and leaves no grok process of ours behind', async () => {
+    const pids = async () =>
+      new Set(
+        ((await import('node:child_process')).spawnSync('tasklist', ['/FI', 'IMAGENAME eq grok.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8' }).stdout ?? '')
+          .split('\n')
+          .filter((l) => l.includes('grok.exe'))
+          .map((l) => l.split(',')[1]),
+      );
+    const before = await pids(); // a grok you started yourself may be running; only new ones count
+    const { session, done } = await orch.startSession({
+      ...base,
+      prompt: { raw: 'p', resolved: 'Write a 2000 word essay about pelicans.', variables: {}, unresolved: [] },
+      contextMode: 'explicit',
+      agents: [{ providerId: 'grok' }],
+    });
+    const run = session.runs[0]!;
+    const t0 = Date.now();
+    while (run.status !== 'RUNNING' && Date.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 4000));
+    await orch.cancelRun(session.id, run.runId);
+    await done;
+    expect(run.status).toBe('CANCELLED');
+    await new Promise((r) => setTimeout(r, 1500));
+    expect([...(await pids())].filter((p) => !before.has(p))).toEqual([]);
+  }, 120000);
 
   it('cancels a real Claude run', async () => {
     const { session, done } = await orch.startSession({
