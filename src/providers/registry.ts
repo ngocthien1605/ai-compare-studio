@@ -4,7 +4,6 @@ import type { ProviderStatus, RunStatus } from '../core/types';
 import type { AdapterContext, ProviderAdapter } from './base';
 import { ClaudeAdapter } from './claude';
 import { CodexAdapter } from './codex';
-import { GeminiAdapter } from './gemini';
 import { PiAdapter } from './pi';
 import { CopilotAdapter } from './copilot';
 import { CustomAdapter, customAgentHash, parseCustomAgents } from './custom';
@@ -19,7 +18,7 @@ export interface ProviderSettings {
 }
 
 export class ProviderRegistry {
-  private readonly builtins: ProviderAdapter[] = [new ClaudeAdapter(), new CodexAdapter(), new GeminiAdapter(), new PiAdapter(), new CopilotAdapter()];
+  private readonly builtins: ProviderAdapter[] = [new ClaudeAdapter(), new CodexAdapter(), new CopilotAdapter(), new PiAdapter()];
   private readonly launches = new Map<string, LaunchSpec>();
   private readonly statuses = new Map<string, ProviderStatus>();
   private readonly lastRuns = new Map<string, NonNullable<ProviderStatus['lastRun']>>();

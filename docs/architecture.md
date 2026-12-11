@@ -6,7 +6,7 @@ AI Compare Studio is a VS Code extension with two parts that talk through messag
  VS Code                         Extension host (src/)                      Programs on your computer
  ┌───────────────┐   commands    ┌──────────────────────────────┐          ┌─────────────────────┐
  │ Activity bar, │──────────────▶│ extension.ts                 │          │ claude / codex /    │
- │ tree views,   │               │  commands, status bar, trees │          │ gemini / copilot /  │
+ │ tree views,   │               │  commands, status bar, trees │          │ copilot / pi /       │
  │ status bar    │               │ ui/controller.ts             │ spawn    │ pi / custom         │
  └───────────────┘               │  validates Webview messages, │─────────▶│ (argument arrays,   │
  ┌───────────────┐  postMessage  │  asks for consent            │ stdin/   │  no shell)          │
@@ -28,7 +28,7 @@ Everything under `src/core`, `src/providers`, `src/services` and `src/infrastruc
 | Folder                | Job                                                                                                                                                                                                            |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/core/`           | Domain: types, run state machine, prompt resolution and composition, context building, session store, orchestrator, evaluation (rubric, blind labels, scoring), ranking, Git worktrees, export, prompt library |
-| `src/providers/`      | One adapter per agent tool (`claude`, `codex`, `gemini`, `pi`, `copilot`, `custom`), the registry, shared parser helpers                                                                                       |
+| `src/providers/`      | One adapter per agent tool (`claude`, `codex`, `copilot`, `pi`, `custom`), the registry, shared parser helpers                                                                                                 |
 | `src/services/`       | `StudioService` (judge, cross review, consolidation, follow-up, workflow), settings reader, diagnostics                                                                                                        |
 | `src/infrastructure/` | Program launching and killing, path and glob safety, secret redaction, sensitive-file list, atomic JSON files, logger, Git helper                                                                              |
 | `src/ui/`             | `StudioController` (Webview messages), `HostApi`, `StudioPanel`, tree views                                                                                                                                    |

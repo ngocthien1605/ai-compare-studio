@@ -351,7 +351,6 @@ code {
 }
 .panels.grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 10px;
 }
 .panels.stacked {
@@ -591,4 +590,93 @@ ul.plain {
   color: var(--vscode-descriptionForeground);
   border: 1px dashed var(--vscode-panel-border);
   border-radius: 4px;
+}
+
+/* ---- Four agents: one row when wide, 2 x 2 when medium, one column when narrow. The page is a size container. ---- */
+.agent-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.agent-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.agent-card .actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vscode-panel-border);
+}
+.agent-card .kv dd code {
+  overflow-wrap: anywhere;
+}
+.agentpick.tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.agentpick.tiles label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+.agentpick.tiles .agentname {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-weight: 600;
+}
+.agentpick.tiles .agentname .muted {
+  font-weight: 400;
+}
+.agentpick.tiles label select,
+.agentpick.tiles label input[type='text'] {
+  width: 100% !important;
+  max-width: none !important;
+}
+.agentpick.tiles label > .row {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.agentpick.tiles label > .row select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.panels.grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 640px) {
+  .agent-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .agentpick.tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 760px) {
+  .panels.grid:not([data-count='1']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 1100px) {
+  .agent-cards,
+  .agentpick.tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (min-width: 1250px) {
+  .panels.grid[data-wide='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

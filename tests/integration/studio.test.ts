@@ -19,7 +19,7 @@ afterEach(() => env?.cleanup());
 
 async function answered(settings: Parameters<typeof setup>[0] = {}) {
   env = setup(settings);
-  const { session, done } = await env.orch.startSession(input({ agents: [{ providerId: 'claude' }, { providerId: 'copilot' }, { providerId: 'gemini' }].slice(0, 2) }));
+  const { session, done } = await env.orch.startSession(input({ agents: [{ providerId: 'claude' }, { providerId: 'copilot' }, { providerId: 'pi' }].slice(0, 2) }));
   await done;
   return session;
 }

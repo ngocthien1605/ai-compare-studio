@@ -2,7 +2,7 @@
 
 ## Before you start
 
-1. You need at least one agent command-line tool already installed and signed in. This build was checked with **Claude Code** and **OpenAI Codex**. Gemini CLI, GitHub Copilot CLI and PI Agent are supported but were not run live (see [provider-capabilities.md](provider-capabilities.md)).
+1. You need at least one agent command-line tool already installed and signed in. The four supported agents are **Claude Code**, **OpenAI Codex**, **GitHub Copilot CLI** and **PI Agent**; each was run live with small prompts (see [provider-capabilities.md](provider-capabilities.md)).
 2. Open a folder in VS Code and trust it (**Manage Workspace Trust**). Agents do not start in an untrusted workspace.
 3. Open the studio: click the **AI Compare** icon in the Activity Bar and press the "Open Studio" button, or use **Ctrl+Alt+C**, or the status-bar item "AI Compare", or the Command Palette entry **AI Compare: Open Studio**.
 
@@ -55,7 +55,7 @@ Each of these sends the prompt and the agents' answers to the agents you choose 
 Set **Run mode** to "Compare implementations", or use the **Worktrees** tab. Needs a Git repository with at least one commit.
 
 - Each agent gets its own worktree and branch from the same base commit, outside your working folder.
-- Agents that can limit writes to the workspace (Claude, Codex, Gemini; see the matrix) may edit files there. Copilot and PI cannot, so they are blocked unless you allow unrestricted agents.
+- Agents that can limit writes to the workspace (Claude and Codex; see the matrix) may edit files there. Copilot and PI cannot, so they are blocked unless you allow unrestricted agents.
 - After a run, the Worktrees tab shows changed files, a diff summary and, if you configured `aiCompareStudio.worktree.verifyCommand` (for example `["npm","test"]`), the result of that command run inside the worktree. **Diff** opens it in the editor.
 - Nothing is merged, pushed or deleted for you. **Remove…** asks first, lists uncommitted files, and deletes the branch only if it has no unmerged work. To adopt a result, merge or cherry-pick that branch yourself.
 - Implementation runs are never retried automatically.

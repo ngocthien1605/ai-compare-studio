@@ -76,9 +76,9 @@ describe('fairness', () => {
     expect(p.text).not.toMatch(/claude|codex/i);
   });
   it('removes the judge from its own candidates when possible', () => {
-    const cands = labelCandidates([run('1', 'claude'), run('2', 'codex'), run('3', 'gemini')], { blind: false });
+    const cands = labelCandidates([run('1', 'claude'), run('2', 'codex'), run('3', 'pi')], { blind: false });
     const r = candidatesForJudge(cands, 'claude', true);
-    expect(r.candidates.map((c) => c.providerId)).toEqual(['codex', 'gemini']);
+    expect(r.candidates.map((c) => c.providerId)).toEqual(['codex', 'pi']);
     // Only one other answer would leave nothing to compare, so the judge keeps both and the result is flagged.
     const two = candidatesForJudge(cands.slice(0, 2), 'claude', true);
     expect(two).toMatchObject({ selfIncluded: true });
@@ -125,14 +125,14 @@ describe('aggregation', () => {
 });
 
 describe('cross review planning', () => {
-  const responses = [run('1', 'claude'), run('2', 'codex'), run('3', 'gemini')];
+  const responses = [run('1', 'claude'), run('2', 'codex'), run('3', 'pi')];
   it('all-to-all never lets an agent review itself', () => {
-    const pairs = planReviews(responses, ['claude', 'codex', 'gemini'], 'all-to-all');
+    const pairs = planReviews(responses, ['claude', 'codex', 'pi'], 'all-to-all');
     expect(pairs).toHaveLength(6);
     expect(pairs.some((p) => responses.find((r) => r.runId === p.targetRunId)?.providerId === p.reviewerProviderId)).toBe(false);
   });
   it('one reviewer reviews the other answers', () => {
-    expect(planReviews(responses, ['gemini'], 'all-to-all')).toHaveLength(2);
+    expect(planReviews(responses, ['pi'], 'all-to-all')).toHaveLength(2);
   });
   it('custom pairs drop self reviews and unknown targets', () => {
     const pairs = planReviews(responses, [], 'custom', [

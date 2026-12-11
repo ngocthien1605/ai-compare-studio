@@ -11,7 +11,7 @@ export interface StudioSettings {
     retryMaxAttempts: number;
     persistProviderSessions: boolean;
   };
-  ui: { layout: 'two' | 'three' | 'grid' | 'stacked' | 'focus' };
+  ui: { layout: 'two' | 'three' | 'four' | 'grid' | 'stacked' | 'focus' };
   storage: { location: string };
   worktree: { root: string; verifyCommand: string[] };
   sessions: { retentionDays: number };

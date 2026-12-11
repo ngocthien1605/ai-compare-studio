@@ -70,11 +70,11 @@ describe('parallel execution', () => {
   });
 
   it('reports a missing provider as a failed run with the install hint', async () => {
-    env = setup({ settings: { executablePaths: { claude: path.join(FIX, 'mock-claude.mjs'), gemini: path.join(FIX, 'does-not-exist.mjs') } } });
-    const { session, done } = await env.orch.startSession(input({ agents: [{ providerId: 'claude' }, { providerId: 'gemini' }] }));
+    env = setup({ settings: { executablePaths: { claude: path.join(FIX, 'mock-claude.mjs'), pi: path.join(FIX, 'does-not-exist.mjs') } } });
+    const { session, done } = await env.orch.startSession(input({ agents: [{ providerId: 'claude' }, { providerId: 'pi' }] }));
     await done;
-    expect(session.runs.find((r) => r.providerId === 'gemini')).toMatchObject({ status: 'FAILED' });
-    expect(session.runs.find((r) => r.providerId === 'gemini')!.error).toMatch(/not installed|npm install/i);
+    expect(session.runs.find((r) => r.providerId === 'pi')).toMatchObject({ status: 'FAILED' });
+    expect(session.runs.find((r) => r.providerId === 'pi')!.error).toMatch(/not installed|npm install/i);
     expect(session.runs.find((r) => r.providerId === 'claude')!.status).toBe('COMPLETED');
   });
 

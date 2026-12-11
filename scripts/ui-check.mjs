@@ -115,13 +115,12 @@ const prov = (id, name, extra = {}) => ({
   installHint: 'Install it.',
   loginHint: 'Sign in.',
   isCustom: false,
-  models: { supported: id !== 'gemini', list: id === 'claude' ? ['fable', 'opus', 'sonnet'] : [], note: 'n/a' },
+  models: { supported: true, list: id === 'claude' ? ['fable', 'opus', 'sonnet'] : [], note: 'n/a' },
   ...extra,
 });
 const providers = [
   prov('claude', 'Claude Code'),
   prov('codex', 'OpenAI Codex'),
-  prov('gemini', 'Gemini CLI', { installed: false, version: undefined, executablePath: undefined, health: { state: 'missing', message: 'Gemini CLI is not installed.', checkedAt: '' } }),
   prov('copilot', 'GitHub Copilot CLI', { auth: { state: 'unauthenticated', detail: 'Not signed in' }, health: { state: 'needs-setup', message: 'Sign in required.', checkedAt: '' } }),
   prov('pi', 'PI Agent', {
     auth: { state: 'unknown', detail: 'Cannot be checked' },
@@ -129,9 +128,9 @@ const providers = [
   }),
 ];
 const settings = {
-  providers: { enabled: ['claude', 'codex', 'gemini', 'copilot'], default: ['claude', 'codex'], executablePaths: {}, models: {} },
+  providers: { enabled: ['claude', 'codex', 'copilot', 'pi'], default: ['claude', 'codex'], executablePaths: {}, models: {} },
   execution: { defaultMode: 'compare', contextMode: 'explicit', maxParallel: 4, timeoutSeconds: 300, globalTimeoutSeconds: 900, retryMaxAttempts: 1, persistProviderSessions: false },
-  ui: { layout: 'three' },
+  ui: { layout: 'grid' },
   storage: { location: '' },
   worktree: { root: '', verifyCommand: [] },
   sessions: { retentionDays: 90 },
@@ -188,7 +187,7 @@ const session = (n) => ({
     run('r1', 'claude', 'COMPLETED', HOSTILE + code),
     run('r2', 'codex', 'RUNNING', 'Streaming answer…'),
     run('r3', 'copilot', 'FAILED', '', { error: 'GitHub Copilot CLI is not signed in.' }),
-    run('r4', 'gemini', 'COMPLETED', 'Another answer'),
+    run('r4', 'pi', 'COMPLETED', 'Another answer'),
   ].slice(0, n),
   judgements: [],
   errors: [],
@@ -285,7 +284,7 @@ const overflow = (page) =>
   const { page, ctx, post, sent, problems } = await open(1500, 1000, DARK);
   const tabs = await page.locator('[role=tab]').allTextContents();
   check('seven pages in the tab bar', tabs.length === 7, tabs.join(', '));
-  check('the page announces ready agents', (await page.locator('.topbar').innerText()).includes('2 of 5 agents ready, 1 sign-in unverified'));
+  check('the page announces ready agents', (await page.locator('.topbar').innerText()).includes('2 of 4 agents ready, 1 sign-in unverified'));
   check(
     'an agent whose sign-in cannot be checked is labelled and not shown as ready',
     (await page.locator('label', { hasText: 'PI Agent' }).innerText()).includes('sign-in unverified') && (await page.locator('label', { hasText: 'PI Agent' }).locator('.dot.ok').count()) === 0,
@@ -324,7 +323,7 @@ const overflow = (page) =>
   await post({ type: 'runPatch', sessionId: 'demo-session', runId: 'r2', patch: {}, textDelta: ' more text' });
   await page.waitForFunction(() => document.querySelector('[data-testid=agent-codex]')?.textContent?.includes('more text'));
   check('streaming delta appended', true);
-  for (const layout of ['two', 'three', 'grid', 'stacked', 'focus']) {
+  for (const layout of ['two', 'three', 'four', 'grid', 'stacked', 'focus']) {
     await page.selectOption('select[aria-label=Layout]', layout);
     await page.waitForTimeout(80);
     const o = await overflow(page);
@@ -335,8 +334,32 @@ const overflow = (page) =>
     'layout choice was persisted through the host',
     sent.some((m) => m.type === 'updateSetting' && m.key === 'ui.layout'),
   );
-  await page.selectOption('select[aria-label=Layout]', 'three');
+  // Four agents on a wide page: one row of equal picker tiles, a 2 x 2 grid of answers (the default), or four columns on request.
+  const rects = (sel) =>
+    page
+      .locator(sel)
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) })));
+  const tiles = await rects('.agentpick.tiles label');
+  check(
+    'wide: the four agent tiles share one row and have equal widths',
+    tiles.length === 4 && tiles.every((t) => Math.abs(t.top - tiles[0].top) <= 1 && Math.abs(t.w - tiles[0].w) <= 2),
+    JSON.stringify(tiles),
+  );
+  await page.selectOption('select[aria-label=Layout]', 'grid');
+  await page.waitForTimeout(80);
+  const g = await rects('.agent');
+  check(
+    'wide: grid layout shows four answers as 2 x 2 with equal sizes',
+    g.length === 4 && Math.abs(g[0].top - g[1].top) <= 1 && Math.abs(g[2].top - g[3].top) <= 1 && g[2].top > g[0].top + 50 && Math.abs(g[0].w - g[1].w) <= 2 && Math.abs(g[0].left - g[2].left) <= 1,
+    JSON.stringify(g),
+  );
   await page.screenshot({ path: join(shots, 'compare-dark-wide.png') });
+  await page.selectOption('select[aria-label=Layout]', 'four');
+  await page.waitForTimeout(80);
+  const f4 = await rects('.agent');
+  check('wide: four-column layout puts all four answers in one row', f4.length === 4 && f4.every((r) => Math.abs(r.top - f4[0].top) <= 1), JSON.stringify(f4));
+  await page.screenshot({ path: join(shots, 'compare-dark-four-columns.png') });
+  await page.selectOption('select[aria-label=Layout]', 'grid');
   // keyboard: arrow keys move between tabs
   await page.locator('[role=tab][aria-selected=true]').focus();
   await page.keyboard.press('ArrowRight');
@@ -358,7 +381,23 @@ const overflow = (page) =>
       check('rubric weights total shown', (await page.locator('section[aria-label=Rubric]').innerText()).includes('Weights total 100'));
       await page.screenshot({ path: join(shots, 'review-dark.png') });
     }
-    if (name === 'Agents') await page.screenshot({ path: join(shots, 'agents-dark.png') });
+    if (name === 'Agents') {
+      const cards = await page.locator('[data-testid^=provider-]').evaluateAll((els) =>
+        els.map((e) => ({
+          top: Math.round(e.getBoundingClientRect().top),
+          h: Math.round(e.getBoundingClientRect().height),
+          actionsBottom: Math.round(e.querySelector('.actions').getBoundingClientRect().bottom),
+          w: Math.round(e.getBoundingClientRect().width),
+        })),
+      );
+      check(
+        'wide: four agent cards in one row, same size, buttons aligned at the bottom',
+        cards.length === 4 &&
+          cards.every((c) => Math.abs(c.top - cards[0].top) <= 1 && Math.abs(c.h - cards[0].h) <= 1 && Math.abs(c.actionsBottom - cards[0].actionsBottom) <= 1 && Math.abs(c.w - cards[0].w) <= 2),
+        JSON.stringify(cards),
+      );
+      await page.screenshot({ path: join(shots, 'agents-dark.png') });
+    }
   }
   check(
     'rubric invalid when weights do not total 100',
@@ -396,6 +435,46 @@ for (const w of [700, 420]) {
   check('narrow ' + w + 'px: panels stack vertically', boxes.length === 3 && boxes[1].top >= boxes[0].bottom - 1, boxes.map((b) => Math.round(b.top)).join(','));
   await page.screenshot({ path: join(shots, 'compare-dark-' + w + '.png') });
   check('narrow ' + w + 'px: no console errors', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+
+// 4. four agents at medium and narrow widths: 2 x 2, then one column
+for (const [w, cols, answerCols] of [
+  [1000, 2, 2],
+  [700, 2, 1],
+  [520, 1, 1],
+]) {
+  const { page, ctx, post, problems } = await open(w, 1000, DARK);
+  await post({ type: 'session', session: session(4) });
+  await page.waitForSelector('[data-testid=agent-claude]');
+  const tops = async (sel) => [...new Set((await page.locator(sel).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).map((t) => Math.round(t / 2)))].length;
+  const expectRows = 4 / cols;
+  check(w + 'px: the four agent tiles form ' + cols + ' column(s)', (await tops('.agentpick.tiles label')) === expectRows, 'rows=' + (await tops('.agentpick.tiles label')));
+  check(w + 'px: the four answers form ' + answerCols + ' column(s)', (await tops('.agent')) === 4 / answerCols, 'rows=' + (await tops('.agent')));
+  await page.locator('[role=tab]', { hasText: 'Agents' }).click();
+  await page.waitForSelector('[data-testid=provider-claude]');
+  check(w + 'px: the four agent cards form ' + cols + ' column(s)', (await tops('[data-testid^=provider-]')) === expectRows, 'rows=' + (await tops('[data-testid^=provider-]')));
+  check(w + 'px: no horizontal page overflow on the Agents page', (await overflow(page)).doc <= w + 1);
+  await page.screenshot({ path: join(shots, 'agents-dark-' + w + '.png') });
+  check(w + 'px: no console errors', problems.length === 0, problems.join(' | '));
+  await ctx.close();
+}
+
+// 5. an agent that is not installed stays selectable-looking but clearly marked, with an install button
+{
+  const { page, ctx, post, problems } = await open(1300, 900, DARK);
+  await post({
+    type: 'providers',
+    providers: providers.map((p) =>
+      p.id === 'pi' ? { ...p, installed: false, version: undefined, executablePath: undefined, health: { state: 'missing', message: 'PI is not installed.', checkedAt: '' } } : p,
+    ),
+  });
+  await page.waitForFunction(() => document.querySelector('.agentpick')?.textContent?.includes('(not installed)'));
+  check('a missing agent is marked "(not installed)" in the picker', (await page.locator('.agentpick.tiles label', { hasText: 'PI Agent' }).innerText()).includes('(not installed)'));
+  await page.locator('[role=tab]', { hasText: 'Agents' }).click();
+  check('a missing agent offers "How to install"', (await page.locator('[data-testid=provider-pi] button', { hasText: 'How to install' }).count()) === 1);
+  check('a missing agent cannot be tested', await page.locator('[data-testid=provider-pi] button', { hasText: 'Test connection' }).isDisabled());
+  check('not-installed state: no console errors', problems.length === 0, problems.join(' | '));
   await ctx.close();
 }
 

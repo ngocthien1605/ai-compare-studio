@@ -15,7 +15,7 @@ live('live smoke (real CLIs)', () => {
   const ws = path.join(dir, 'ws');
   fs.mkdirSync(ws);
   fs.writeFileSync(path.join(ws, 'notes.txt'), 'The magic word is PELICAN.\n');
-  const registry = new ProviderRegistry(() => ({ enabled: ['claude', 'codex', 'gemini', 'pi', 'copilot'], executablePaths: {}, models: {}, customAgents: [], trustedCustom: {} }));
+  const registry = new ProviderRegistry(() => ({ enabled: ['claude', 'codex', 'copilot', 'pi'], executablePaths: {}, models: {}, customAgents: [], trustedCustom: {} }));
   const store = new SessionStore(path.join(dir, 'store'));
   const orch = new Orchestrator({
     registry,
@@ -37,14 +37,15 @@ live('live smoke (real CLIs)', () => {
     );
     expect(by.claude!.installed).toBe(true);
     expect(by.codex!.installed).toBe(true);
-    expect(by.gemini!.installed).toBe(false);
+    expect(by.pi!.installed).toBe(true);
+    expect(by.copilot!.installed).toBe(true);
   }, 120000);
 
-  it('runs Claude, Codex, Copilot, Gemini in parallel in explicit mode', async () => {
+  it('runs Claude, Codex, Copilot, PI in parallel in explicit mode', async () => {
     const { session, done } = await orch.startSession({
       ...base,
       contextMode: 'explicit',
-      agents: [{ providerId: 'claude' }, { providerId: 'codex' }, { providerId: 'copilot' }, { providerId: 'gemini' }],
+      agents: [{ providerId: 'claude' }, { providerId: 'codex' }, { providerId: 'copilot' }, { providerId: 'pi' }],
     });
     await done;
     const out = session.runs.map((r) => ({
@@ -61,8 +62,8 @@ live('live smoke (real CLIs)', () => {
     expect(by.claude!.text.toLowerCase()).toContain('pong');
     expect(by.codex!.status).toBe('COMPLETED');
     expect(by.codex!.text.toLowerCase()).toContain('pong');
-    expect(by.gemini!.status).toBe('FAILED');
-    expect(['FAILED', 'COMPLETED']).toContain(by.copilot!.status);
+    expect(by.copilot!.status).toBe('COMPLETED');
+    expect(by.pi!.status).toBe('COMPLETED');
     const copy = (await store.load(session.id))!;
     expect(copy.runs).toHaveLength(4);
   }, 300000);

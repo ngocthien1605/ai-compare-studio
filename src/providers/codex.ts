@@ -153,7 +153,15 @@ export class CodexAdapter extends BaseAdapter {
   override async getAuthenticationStatus(launch: LaunchSpec): Promise<ProviderStatus['auth']> {
     const r = await runToCompletion({ launch, args: ['login', 'status'], cwd: os.tmpdir() }, 20000);
     const text = (r.stdout + r.stderr).trim();
-    if (r.exitCode === 0 && /logged in/i.test(text)) return { state: 'authenticated', detail: text.split('\n')[0] ?? 'Logged in.' };
+    if (r.exitCode === 0 && /logged in/i.test(text))
+      return {
+        state: 'authenticated',
+        detail:
+          text
+            .split('\n')
+            .find((l) => /logged in/i.test(l))
+            ?.trim() ?? 'Logged in.',
+      };
     if (/not logged in/i.test(text) || r.exitCode === 1) return { state: 'unauthenticated', detail: shorten(text || 'Not logged in.') };
     return { state: 'unknown', detail: 'Could not read "codex login status".' };
   }

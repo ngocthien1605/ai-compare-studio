@@ -29,7 +29,6 @@ import type { HostApi } from './hostApi';
 export const PROVIDER_PARTY: Record<string, string> = {
   claude: 'Anthropic (Claude model inference, through the local Claude Code CLI)',
   codex: 'OpenAI (Codex model inference, through the local Codex CLI)',
-  gemini: 'Google (Gemini model inference, through the local Gemini CLI)',
   copilot: 'GitHub / Microsoft (Copilot service, through the local Copilot CLI)',
   pi: 'the model provider configured in PI (through the local PI CLI)',
 };
@@ -38,7 +37,6 @@ const LOGIN_COMMAND: Record<string, string> = {
   claude: 'claude auth login',
   codex: 'codex login',
   copilot: 'copilot',
-  gemini: 'gemini',
   pi: 'pi auth login',
 };
 
@@ -64,7 +62,7 @@ const SETTING_VALIDATORS: Record<string, z.ZodTypeAny> = {
   'execution.timeoutSeconds': z.number().int().min(10).max(7200),
   'execution.globalTimeoutSeconds': z.number().int().min(10).max(14400),
   'execution.retryMaxAttempts': z.number().int().min(0).max(3),
-  'ui.layout': z.enum(['two', 'three', 'grid', 'stacked', 'focus']),
+  'ui.layout': z.enum(['two', 'three', 'four', 'grid', 'stacked', 'focus']),
   'sessions.retentionDays': z.number().int().min(0).max(3650),
   'logging.level': z.enum(['error', 'warn', 'info', 'debug']),
   'context.maxBytes': z.number().int().min(1000).max(5_000_000),

@@ -91,7 +91,8 @@ export function SettingsPage() {
             <select value={c.ui.layout} onChange={(e) => set('ui.layout', e.target.value)}>
               <option value="two">Two columns</option>
               <option value="three">Three columns</option>
-              <option value="grid">Grid</option>
+              <option value="four">Four columns</option>
+              <option value="grid">Grid (2 × 2 for four agents)</option>
               <option value="stacked">Stacked</option>
               <option value="focus">Focused</option>
             </select>

@@ -321,20 +321,22 @@ export function ComparePage() {
             </select>
           </label>
         </div>
-        <div className="agentpick" role="group" aria-label="Choose agents">
+        <div className="agentpick tiles" role="group" aria-label="Choose agents">
           {enabledProviders.length === 0 && <span className="muted">No agent is enabled. Open the Agents page.</span>}
           {enabledProviders.map((p) => (
             <label key={p.id} className={p.installed ? '' : 'off'} title={p.health.message}>
-              <input type="checkbox" checked={s.selected.includes(p.id)} onChange={() => dispatch({ type: 'toggleAgent', id: p.id })} />
-              <span className={`dot ${dot(p)}`} aria-hidden="true" /> {p.displayName}
-              {!p.installed && <span className="muted small"> (not installed)</span>}
-              {p.installed && p.auth.state === 'unauthenticated' && <span className="muted small"> (sign in)</span>}
-              {p.installed && p.health.state === 'unverified' && (
-                <span className="muted small" title={p.health.message}>
-                  {' '}
-                  (sign-in unverified)
-                </span>
-              )}
+              <span className="agentname">
+                <input type="checkbox" checked={s.selected.includes(p.id)} onChange={() => dispatch({ type: 'toggleAgent', id: p.id })} />
+                <span className={`dot ${dot(p)}`} aria-hidden="true" /> {p.displayName}
+                {!p.installed && <span className="muted small"> (not installed)</span>}
+                {p.installed && p.auth.state === 'unauthenticated' && <span className="muted small"> (sign in)</span>}
+                {p.installed && p.health.state === 'unverified' && (
+                  <span className="muted small" title={p.health.message}>
+                    {' '}
+                    (sign-in unverified)
+                  </span>
+                )}
+              </span>
               <ModelPicker p={p} value={s.models[p.id] ?? ''} onChange={(v) => set({ models: { ...s.models, [p.id]: v } })} />
             </label>
           ))}
@@ -476,7 +478,8 @@ export function ComparePage() {
               >
                 <option value="two">Two columns</option>
                 <option value="three">Three columns</option>
-                <option value="grid">Grid</option>
+                <option value="four">Four columns</option>
+                <option value="grid">Grid (2 × 2 for four agents)</option>
                 <option value="stacked">Stacked</option>
                 <option value="focus">Focused (one agent)</option>
               </select>

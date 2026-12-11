@@ -10,7 +10,7 @@ function Card({ p }: { p: ProviderStatus }) {
   const tone = p.health.state === 'ready' ? 'ok' : p.health.state === 'error' ? 'bad' : p.health.state === 'disabled' ? '' : 'warn';
   const c = p.capabilities;
   return (
-    <article className="card pad stack" aria-label={p.displayName} data-testid={`provider-${p.id}`}>
+    <article className="card pad stack agent-card" aria-label={p.displayName} data-testid={`provider-${p.id}`}>
       <div className="row">
         <h3 className="grow">
           {p.displayName}
@@ -99,28 +99,32 @@ function Card({ p }: { p: ProviderStatus }) {
           ))}
         </ul>
       </details>
-      <div className="row">
-        <button onClick={() => act('toggle')}>{p.enabled ? 'Disable' : 'Enable'}</button>
-        <button onClick={() => send({ type: 'refreshProviders', providerId: p.id })}>Re-check</button>
-        {!p.installed && <button onClick={() => act('installHelp')}>How to install</button>}
-        {p.installed && p.auth.state !== 'authenticated' && !p.isCustom && (
-          <button onClick={() => act('openAuthTerminal')} title="Opens a terminal with the sign-in command typed in. You press Enter.">
-            Sign in…
+      <div className="actions">
+        <div className="row">
+          <button onClick={() => act('toggle')}>{p.enabled ? 'Disable' : 'Enable'}</button>
+          <button onClick={() => send({ type: 'refreshProviders', providerId: p.id })}>Re-check</button>
+          <button onClick={() => act('test')} disabled={!p.installed || !p.enabled || (p.isCustom && !p.trusted)} title="Sends one short prompt. Uses a small amount of quota.">
+            Test connection
           </button>
-        )}
-        {p.isCustom && !p.trusted && (
-          <button className="primary" onClick={() => act('trust')}>
-            Review and trust…
+        </div>
+        <div className="row">
+          {!p.installed && <button onClick={() => act('installHelp')}>How to install</button>}
+          {p.installed && p.auth.state !== 'authenticated' && !p.isCustom && (
+            <button onClick={() => act('openAuthTerminal')} title="Opens a terminal with the sign-in command typed in. You press Enter.">
+              Sign in…
+            </button>
+          )}
+          {p.isCustom && !p.trusted && (
+            <button className="primary" onClick={() => act('trust')}>
+              Review and trust…
+            </button>
+          )}
+          <button onClick={() => act('configurePath')}>Set path…</button>
+          <button onClick={() => act('configureModel')}>Set model…</button>
+          <button className="link" onClick={() => act('openDocs')}>
+            Docs
           </button>
-        )}
-        <button onClick={() => act('configurePath')}>Set path…</button>
-        <button onClick={() => act('configureModel')}>Set model…</button>
-        <button onClick={() => act('test')} disabled={!p.installed || !p.enabled || (p.isCustom && !p.trusted)} title="Sends one short prompt. Uses a small amount of quota.">
-          Test connection
-        </button>
-        <button className="link" onClick={() => act('openDocs')}>
-          Docs
-        </button>
+        </div>
       </div>
     </article>
   );
@@ -139,7 +143,7 @@ export function AgentsPage() {
       <p className="muted small">
         These are command-line tools already installed on your computer. AI Compare Studio runs them with your own sign-in and never reads their stored tokens. It does not install anything for you.
       </p>
-      <div className="cards">
+      <div className="agent-cards">
         {s.providers.map((p) => (
           <Card key={p.id} p={p} />
         ))}

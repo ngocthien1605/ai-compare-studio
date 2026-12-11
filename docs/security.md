@@ -4,7 +4,7 @@ This page says what the extension does to protect you, and, just as important, w
 
 ## The short version
 
-- Local first. The extension makes **no network requests of its own** and has **no telemetry**. A search of the source for network code finds none; the only things that talk to the internet are the agent tools you run (Claude Code, Codex, Gemini, Copilot, PI, or your custom tool), each with its own sign-in.
+- Local first. The extension makes **no network requests of its own** and has **no telemetry**. A search of the source for network code finds none; the only things that talk to the internet are the agent tools you run (Claude Code, Codex, Copilot, PI, or your custom tool), each with its own sign-in.
 - It does not read, copy, store or export sign-in tokens. It never reads the sign-in files of other tools or extensions or a browser profile.
 - It does not install anything. If a tool is missing it shows the install command from the vendor's documentation and stops.
 - **A read-only prompt is not a sandbox.** The extension tells you, per agent and per run, which limits the tool enforces and which it does not.
@@ -28,7 +28,7 @@ Judging, cross review and consolidation send the original prompt **and the other
 
 ### Security policy (setting `aiCompareStudio.security.policy`)
 
-- **strict** (default): if an agent cannot enforce the requested limit (for example "tools off" for Codex or Gemini), that agent is **blocked** and the run record says why.
+- **strict** (default): if an agent cannot enforce the requested limit (for example "tools off" for Codex), that agent is **blocked** and the run record says why.
 - **standard**: you get a confirmation that names what is not enforced, and you may continue at your own risk.
 - Write access for an agent whose tool cannot limit writes to the workspace (Copilot, PI, custom) is blocked unless you turn on `aiCompareStudio.security.allowUnrestrictedAgents`. It is off by default and can only be set in your user settings.
 - The app never silently falls back to a less safe mode. A blocked agent shows as FAILED with the reason; the others still run.
@@ -44,7 +44,7 @@ Judging, cross review and consolidation send the original prompt **and the other
 ## Context sent to agents
 
 - Files come from the workspace. A path outside the workspace (an absolute path, or one using `..`) is refused unless you chose that file in the native file dialog or from the Explorer menu. A link (symbolic link or junction) inside the workspace that leads outside it is refused too.
-- Files ignored by Git, matching your ignore patterns, binary, over the size limit, or on the **sensitive list** are left out and listed with the reason. The sensitive list covers `.env` files, private keys and certificates (`*.pem`, `*.key`, `*.pfx`, …), `id_rsa*`, `.npmrc`, `.netrc`, `.git-credentials`, `credentials*`, `secrets.*`, Terraform state and variable files, `local.settings.json`, `*.kdbx`, and the folders `.aws`, `.ssh`, `.azure`, `.gnupg`, `.codex`, `.gemini`. Sensitive files cannot be added back by an ignore setting; if you attach one on purpose it is still excluded.
+- Files ignored by Git, matching your ignore patterns, binary, over the size limit, or on the **sensitive list** are left out and listed with the reason. The sensitive list covers `.env` files, private keys and certificates (`*.pem`, `*.key`, `*.pfx`, …), `id_rsa*`, `.npmrc`, `.netrc`, `.git-credentials`, `credentials*`, `secrets.*`, Terraform state and variable files, `local.settings.json`, `*.kdbx`, and the folders `.aws`, `.ssh`, `.azure`, `.gnupg`, `.codex`, `.gemini` (the Gemini CLI folder is still protected, even though Gemini CLI is no longer supported). Sensitive files cannot be added back by an ignore setting; if you attach one on purpose it is still excluded.
 - Secret-looking text inside the included files is replaced with `[REDACTED]` (private keys, Anthropic, OpenAI, GitHub, AWS, Google and Slack keys, JWTs, bearer tokens, connection-string keys, and "name = value" assignments whose value looks like a secret). Redaction is pattern matching, so it can miss things. Review the context list before you send.
 - Each run stores a manifest of what was included (path, size, hash, number of redactions) and what was excluded and why.
 
@@ -91,6 +91,6 @@ A custom agent is a program with arguments that you define in settings. It is tr
 - Redaction and sensitive-file lists are pattern based; they reduce, not remove, the chance of leaking secrets.
 - Prompt injection: an agent's answer can contain text that tries to steer the judge or a later agent. Answers are fenced and labelled as data, which helps but is not a guarantee.
 - You cannot see what an agent tool does with the data after it receives it. Check each tool's own privacy terms.
-- Copilot's, Gemini's and PI's tool restrictions are documented but not exercised live on this build; Codex cannot disable its tools.
+- Copilot's and PI's tool restrictions are documented but not exercised live on this build; Codex cannot disable its tools.
 - A custom agent's "read-only" claim is yours; the extension cannot verify it.
 - Windows only was tested. macOS and Linux paths exist in the launcher code but were not run.

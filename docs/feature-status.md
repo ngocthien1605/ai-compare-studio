@@ -8,7 +8,6 @@ Honest status of every area in the original brief. "Verified" means I ran it her
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Claude Code adapter                               | Done. **Verified live** (2.1.341): detection, streaming, tools-off, read-only, cancel, a run through the real extension host       |
 | OpenAI Codex adapter                              | Done. **Verified live** (0.173.0): detection, run, read-only limits on Windows                                                     |
-| Gemini CLI adapter                                | Implemented from official docs and open-source event definitions. **Not run live** (not installed; you chose to skip)              |
 | GitHub Copilot CLI adapter                        | Implemented. Not-signed-in error path **verified live**. Signed-in runs and the tool deny lists **not verified** (not signed in)   |
 | PI Agent adapter                                  | Implemented from official docs. **Not run live** (not installed; you chose to defer)                                               |
 | Custom CLI agent                                  | Done. Tested with mocks. Needs explicit trust bound to a config hash                                                               |
@@ -54,11 +53,11 @@ Honest status of every area in the original brief. "Verified" means I ran it her
 
 ## Tests and tooling
 
-| Item                                                  | Status                                                                                                                                         |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit and integration tests                            | Pass (see the final report for counts)                                                                                                         |
-| UI check (headless Chrome)                            | Pass, 42 checks                                                                                                                                |
-| VS Code end-to-end (mock and live)                    | Pass, 10 checks each                                                                                                                           |
-| Lint, format check, typecheck (extension and Webview) | Pass                                                                                                                                           |
-| Packaging and local install                           | See the final report                                                                                                                           |
-| Not covered                                           | macOS and Linux; Gemini, PI and signed-in Copilot live runs; real agent writing code in a worktree; screen-reader use; very large repositories |
+| Item                                                  | Status                                                                                              |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Unit and integration tests                            | Pass (see the final report for counts)                                                              |
+| UI check (headless Chrome)                            | Pass, 42 checks                                                                                     |
+| VS Code end-to-end (mock and live)                    | Pass, 10 checks each                                                                                |
+| Lint, format check, typecheck (extension and Webview) | Pass                                                                                                |
+| Packaging and local install                           | See the final report                                                                                |
+| Not covered                                           | macOS and Linux; real agents writing code in a worktree; screen-reader use; very large repositories |

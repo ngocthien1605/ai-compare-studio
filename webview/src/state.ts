@@ -3,7 +3,7 @@ import type { PromptPreview, ToWebview } from '../../src/shared/protocol';
 import type { StudioSettings } from '../../src/shared/settingsTypes';
 
 export type Page = 'compare' | 'sessions' | 'review' | 'worktrees' | 'agents' | 'library' | 'settings';
-export type Layout = 'two' | 'three' | 'grid' | 'stacked' | 'focus';
+export type Layout = 'two' | 'three' | 'four' | 'grid' | 'stacked' | 'focus';
 
 export interface Toast {
   id: number;
@@ -72,7 +72,7 @@ export const initialState: State = {
   session: null,
   busy: null,
   toasts: [],
-  layout: 'three',
+  layout: 'grid',
   syncScroll: false,
   focusProvider: null,
   repo: null,

@@ -1,5 +1,7 @@
 # Live smoke test results
 
+> Historical results from the first build (0.1.0). Gemini CLI appears here because it was supported then; it was removed from AI Compare Studio afterwards. For the current four agents see the live UI test (`npm run test:vscode-ui -- --live`).
+
 These results come from real runs of the installed command-line tools on the development computer (Windows 11), using `LIVE=1 npx vitest run tests/live`. The prompt was the smallest possible ("Reply with exactly the word: pong"), plus one file-reading check in a throw-away folder. No other paid or quota-using calls were made.
 
 What was **not** run live: Gemini CLI and PI Agent are not installed here, and the user chose to skip installing them. GitHub Copilot CLI is installed but not signed in, so only its "not signed in" error path ran live. Those three adapters are covered by unit tests against documented command lines and output formats only. See [provider-capabilities.md](provider-capabilities.md).

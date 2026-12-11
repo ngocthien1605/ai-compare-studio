@@ -146,14 +146,14 @@ describe('StudioController', () => {
       prompt: 'Hi {{language}}',
       contextMode: 'explicit',
       mode: 'compare',
-      agents: [{ providerId: 'claude' }, { providerId: 'copilot' }, { providerId: 'gemini' }],
+      agents: [{ providerId: 'claude' }, { providerId: 'copilot' }, { providerId: 'pi' }],
       variables: {},
       contextItems: [],
     });
     const pv = t.posted.find((m) => m.type === 'preview');
     expect(pv && pv.type === 'preview' && pv.preview.resolvedPrompt).toBe('Hi typescript');
     if (pv?.type !== 'preview') throw new Error('no preview');
-    expect(pv.preview.perAgent.map((a) => a.providerId)).toEqual(['claude', 'copilot', 'gemini']);
+    expect(pv.preview.perAgent.map((a) => a.providerId)).toEqual(['claude', 'copilot', 'pi']);
     expect(new Set(pv.preview.perAgent.map((a) => a.hash)).size).toBe(1); // identical prompt for everyone
     expect(pv.preview.disclosure.join(' ')).toMatch(/makes no network requests/);
   });

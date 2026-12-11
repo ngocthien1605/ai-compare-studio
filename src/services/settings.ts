@@ -18,7 +18,7 @@ export function readSettings(get: Get): StudioSettings {
   const rubric = get('evaluation.defaultRubric', DEFAULT_RUBRIC);
   return {
     providers: {
-      enabled: strs(get('providers.enabled', null), ['claude', 'codex', 'gemini', 'pi', 'copilot']),
+      enabled: strs(get('providers.enabled', null), ['claude', 'codex', 'copilot', 'pi']),
       default: strs(get('providers.default', null), ['claude', 'codex']),
       executablePaths: strMap(get('providers.executablePaths', {})),
       models: strMap(get('providers.models', {})),
@@ -32,7 +32,7 @@ export function readSettings(get: Get): StudioSettings {
       retryMaxAttempts: num(get('execution.retryMaxAttempts', 1), 1, 0, 3),
       persistProviderSessions: get('execution.persistProviderSessions', false) === true,
     },
-    ui: { layout: oneOf(get('ui.layout', 'three'), ['two', 'three', 'grid', 'stacked', 'focus'], 'three') },
+    ui: { layout: oneOf(get('ui.layout', 'grid'), ['two', 'three', 'four', 'grid', 'stacked', 'focus'], 'grid') },
     storage: { location: String(get('storage.location', '') ?? '') },
     worktree: { root: String(get('worktree.root', '') ?? ''), verifyCommand: strs(get('worktree.verifyCommand', []), []) },
     sessions: { retentionDays: num(get('sessions.retentionDays', 90), 90, 0, 3650) },

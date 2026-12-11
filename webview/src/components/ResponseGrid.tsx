@@ -86,11 +86,22 @@ export function ResponseGrid({
       </div>
     );
   }
-  if (layout === 'grid' || layout === 'stacked') return <div className={`panels ${layout}`}>{runs.map((r) => mk(r))}</div>;
+  const gridProps = { 'data-count': runs.length, 'data-wide': runs.length === 3 || runs.length >= 5 ? 3 : 2 };
+  if (layout === 'grid' || layout === 'stacked')
+    return (
+      <div className={`panels ${layout}`} {...gridProps}>
+        {runs.map((r) => mk(r))}
+      </div>
+    );
 
-  // Two or three columns with draggable dividers. With more agents than columns the extra ones wrap into a grid.
-  const cols = layout === 'two' ? 2 : 3;
-  if (runs.length > cols) return <div className="panels grid">{runs.map((r) => mk(r))}</div>;
+  // Two, three or four columns with draggable dividers. With more agents than columns they are shown as a grid instead.
+  const cols = layout === 'two' ? 2 : layout === 'three' ? 3 : 4;
+  if (runs.length > cols)
+    return (
+      <div className="panels grid" {...gridProps}>
+        {runs.map((r) => mk(r))}
+      </div>
+    );
   const w = (i: number) => weights[i] ?? 1;
   const startDrag = (i: number, e: React.MouseEvent | React.KeyboardEvent) => {
     if ('key' in e) {

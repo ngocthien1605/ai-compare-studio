@@ -3,7 +3,6 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ClaudeParser } from '../../src/providers/claude';
 import { CodexParser } from '../../src/providers/codex';
-import { GeminiParser } from '../../src/providers/gemini';
 import { PiParser } from '../../src/providers/pi';
 import { LineSplitter } from '../../src/infrastructure/process/runner';
 import type { AgentEvent } from '../../src/core/types';
@@ -77,32 +76,7 @@ describe('CodexParser (real captured output)', () => {
   });
 });
 
-// The Gemini and PI fixtures below are written from the official documentation (event type definitions), not captured from a live run.
-describe('GeminiParser (documented schema)', () => {
-  const lines =
-    [
-      { type: 'init', timestamp: 't', session_id: 'g1', model: 'gemini-x' },
-      { type: 'message', timestamp: 't', role: 'user', content: 'hi' },
-      { type: 'message', timestamp: 't', role: 'assistant', content: 'Hel', delta: true },
-      { type: 'message', timestamp: 't', role: 'assistant', content: 'lo', delta: true },
-      { type: 'tool_use', timestamp: 't', tool_name: 'read_file', tool_id: 't1', parameters: { path: 'a.ts' } },
-      { type: 'tool_result', timestamp: 't', tool_id: 't1', status: 'success' },
-      { type: 'result', timestamp: 't', status: 'success', stats: { total_tokens: 10, input_tokens: 6, output_tokens: 4, cached: 0, input: 6, duration_ms: 5, tool_calls: 1, models: {} } },
-    ]
-      .map((o) => JSON.stringify(o))
-      .join('\n') + '\n';
-  it('parses deltas, tools and result stats and ignores the echoed user message', () => {
-    const ev = run(new GeminiParser(), lines);
-    expect(text(ev)).toBe('Hello');
-    expect(ev.find((e) => e.kind === 'tool' && e.status === 'started')).toMatchObject({ name: 'read_file', summary: 'a.ts' });
-    expect(ev.find((e) => e.kind === 'usage')).toMatchObject({ usage: { totalTokens: 10, outputTokens: 4 } });
-  });
-  it('reports a failed result', () => {
-    const ev = run(new GeminiParser(), JSON.stringify({ type: 'result', status: 'error', error: { type: 'x', message: 'quota exceeded' } }) + '\n');
-    expect(ev).toContainEqual({ kind: 'error', message: 'quota exceeded' });
-  });
-});
-
+// The PI fixture below is written from the official documentation (event type definitions). Its live behaviour was checked with PI 1.9.1.
 describe('PiParser (documented schema)', () => {
   const lines =
     [

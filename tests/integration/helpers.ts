@@ -13,7 +13,7 @@ export function setup(over: { config?: Partial<OrchestratorConfig>; settings?: P
   const scratch = path.join(dir, 'scratch');
   fs.mkdirSync(scratch, { recursive: true });
   const settings: ProviderSettings = {
-    enabled: ['claude', 'codex', 'copilot', 'gemini'],
+    enabled: ['claude', 'codex', 'copilot', 'pi'],
     executablePaths: { claude: path.join(FIX, 'mock-claude.mjs'), codex: path.join(FIX, 'mock-codex.mjs'), copilot: path.join(FIX, 'mock-text.mjs') },
     models: {},
     customAgents: [],

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ClaudeAdapter } from '../../src/providers/claude';
 import { CodexAdapter } from '../../src/providers/codex';
-import { GeminiAdapter } from '../../src/providers/gemini';
 import { PiAdapter } from '../../src/providers/pi';
 import { CopilotAdapter, COPILOT_MAX_PROMPT_CHARS } from '../../src/providers/copilot';
 import { UnsupportedError, type ExecInput } from '../../src/providers/base';
@@ -49,10 +48,6 @@ describe('command construction', () => {
     expect(r.args).not.toContain('-s');
     expect(r.args).not.toContain('--ephemeral');
   });
-  it('Gemini: plan mode for reads, auto_edit for writes, short -p plus stdin', () => {
-    expect(new GeminiAdapter().buildExecutionRequest(base()).args).toEqual(expect.arrayContaining(['--approval-mode', 'plan', '--output-format', 'stream-json']));
-    expect(new GeminiAdapter().buildExecutionRequest(base({ access: 'workspace-write' })).args).toContain('auto_edit');
-  });
   it('PI: --no-tools for explicit mode; implementation needs an explicit opt-in', () => {
     expect(new PiAdapter().buildExecutionRequest(base()).args).toContain('--no-tools');
     expect(() => new PiAdapter().buildExecutionRequest(base({ access: 'workspace-write' }))).toThrow(UnsupportedError);
@@ -67,7 +62,7 @@ describe('command construction', () => {
     expect(() => a.buildExecutionRequest(base({ access: 'workspace-write' }))).toThrow(UnsupportedError);
   });
   it('no provider uses a permission-bypass flag in any mode', () => {
-    for (const a of [new ClaudeAdapter(), new CodexAdapter(), new GeminiAdapter(), new PiAdapter(), new CopilotAdapter()]) {
+    for (const a of [new ClaudeAdapter(), new CodexAdapter(), new CopilotAdapter(), new PiAdapter()]) {
       for (const access of ['no-tools', 'read-only', 'workspace-write'] as const) {
         try {
           const r = a.buildExecutionRequest(base({ access, allowUnrestricted: false }));
@@ -84,7 +79,7 @@ describe('capabilities and security gating', () => {
   it('declares unsupported operations explicitly', () => {
     expect(new CodexAdapter().getCapabilities().noTools).toBe('none');
     expect(new CopilotAdapter().getCapabilities().usage).toBe(false);
-    expect(new GeminiAdapter().getCapabilities().resume).toBe(false);
+    expect(new PiAdapter().getCapabilities().resume).toBe(false);
   });
   it('blocks write access for providers without a write boundary unless opted in', () => {
     const copilot = new CopilotAdapter();

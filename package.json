@@ -1,7 +1,7 @@
 {
   "name": "ai-compare-studio",
   "displayName": "AI Compare Studio",
-  "description": "Run one prompt on several AI coding agents (Claude Code, Codex, Gemini CLI, PI, Copilot CLI) through their official CLIs, then compare, review and judge the results.",
+  "description": "Run one prompt on several AI coding agents (Claude Code, Codex, Copilot CLI, PI) through their official CLIs, then compare, review and judge the results.",
   "version": "0.1.8",
   "publisher": "thien-local",
   "license": "MIT",
@@ -22,8 +22,8 @@
     "ai",
     "claude",
     "codex",
-    "gemini",
     "copilot",
+    "pi",
     "compare"
   ],
   "main": "./dist/extension.js",
@@ -249,9 +249,8 @@
           "default": [
             "claude",
             "codex",
-            "gemini",
-            "pi",
-            "copilot"
+            "copilot",
+            "pi"
           ],
           "markdownDescription": "Providers shown in the Studio. Disabled providers are never started."
         },
@@ -273,7 +272,7 @@
           },
           "default": {},
           "scope": "machine",
-          "markdownDescription": "Full path to a provider CLI, keyed by provider id (`claude`, `codex`, `gemini`, `pi`, `copilot`). Machine scope: a workspace cannot change it."
+          "markdownDescription": "Full path to a provider CLI, keyed by provider id (`claude`, `codex`, `copilot`, `pi`). Machine scope: a workspace cannot change it."
         },
         "aiCompareStudio.providers.models": {
           "type": "object",
@@ -332,12 +331,13 @@
           "enum": [
             "two",
             "three",
+            "four",
             "grid",
             "stacked",
             "focus"
           ],
-          "default": "three",
-          "description": "Response panel layout."
+          "default": "grid",
+          "markdownDescription": "Response panel layout. `grid` shows four agents as 2 × 2."
         },
         "aiCompareStudio.storage.location": {
           "type": "string",
