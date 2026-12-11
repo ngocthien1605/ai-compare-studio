@@ -2,7 +2,9 @@
 
 ## Unreleased
 
+- Verified: PI Agent 1.9.1 is installed and detected. Its command line and JSON events work up to the model call. No PI provider is signed in yet, so no PI answer has been produced.
 - Fixed: the Sessions page showed an empty or old list until something was renamed or deleted. It now asks for a fresh list each time it opens.
+- Tests: `npm run test:vscode-ui -- --live` drives the real window with the real Claude, Codex, Copilot and PI: detection, one run on an attached file, AI judge, consolidation, saved session, export and "ready" states (33 checks).
 - Tests: `npm run test:vscode-ui` now covers 28 checks: Active editor, context mode, prompt library and variables, running two agents, Agents page Re-check and Test connection, Sessions (rename, duplicate, open), Review (cross review, AI judge, consolidate), export and Settings.
 
 ## 0.1.8

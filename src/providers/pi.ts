@@ -80,7 +80,7 @@ export class PiAdapter extends BaseAdapter {
       modelList: false,
       stdinPrompt: true,
       notes: [
-        'Built from the official CLI and JSON event docs. PI is not installed on this machine, so it has not been run live.',
+        'Built from the official CLI and JSON event docs. Checked live up to the model call (PI 1.9.1): no provider was signed in, so no answer has been produced yet.',
         'PI has no sandbox: edit/write/bash tools run with your user rights. Implementation mode is blocked unless you enable security.allowUnrestrictedAgents.',
         'MCP tools are not removed by --tools; pass --no-mcp yourself in custom configuration if you use PI MCP servers.',
       ],
