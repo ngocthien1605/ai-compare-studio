@@ -6,6 +6,11 @@ export async function ensureDir(dir: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true });
 }
 
+/** Recover the destination filename from a temporary name produced by writeFileAtomic. */
+export function atomicWriteTarget(name: string): string | undefined {
+  return /^(.*)\.\d+\.[a-f0-9]{6}\.tmp$/.exec(name)?.[1];
+}
+
 /** Write via temp file + rename so a crash never leaves a half-written file. */
 export async function writeFileAtomic(file: string, data: string): Promise<void> {
   await ensureDir(path.dirname(file));

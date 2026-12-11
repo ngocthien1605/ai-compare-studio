@@ -1,7 +1,9 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { lock } from 'proper-lockfile';
 import { redactSecrets } from '../infrastructure/security/redact';
-import { readJson, writeFileAtomic } from '../infrastructure/storage/jsonStore';
+import { atomicWriteTarget, readJson, writeFileAtomic } from '../infrastructure/storage/jsonStore';
 import { aggregate } from './evaluation';
 import type { RunRecord, Session } from './types';
 
@@ -123,24 +125,69 @@ ${session.consolidated ? `<h2>Consolidated answer</h2><p class="meta">${esc(sess
 </body></html>`;
 }
 
-export async function exportSession(session: Session, outRoot: string, opts: ExportOptions): Promise<{ dir: string; files: string[] }> {
+type ExportResult = { dir: string; files: string[] };
+const pendingExports = new Map<string, Promise<ExportResult>>();
+
+export async function exportSession(session: Session, outRoot: string, opts: ExportOptions): Promise<ExportResult> {
   const dir = path.join(outRoot, `session-${session.id}`);
+  const key = path.resolve(dir);
+  // Preserve request order for this destination even if the preceding export failed.
+  const previous = pendingExports.get(key) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(() => writeLockedExport(session, dir, opts));
+  pendingExports.set(key, next);
+  try {
+    return await next;
+  } finally {
+    if (pendingExports.get(key) === next) pendingExports.delete(key);
+  }
+}
+
+async function writeLockedExport(session: Session, dir: string, opts: ExportOptions): Promise<ExportResult> {
+  await fs.mkdir(dir, { recursive: true });
+  // Separate extension hosts can share the same storage root.
+  const ownership = new AbortController();
+  let release;
+  for (;;) {
+    try {
+      release = await lock(dir, { onCompromised: (error) => ownership.abort(error) });
+      break;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ELOCKED') throw err;
+      await delay(100);
+    }
+  }
+  try {
+    const result = await writeExport(session, dir, opts, ownership.signal);
+    ownership.signal.throwIfAborted();
+    return result;
+  } finally {
+    if (!ownership.signal.aborted) await release();
+  }
+}
+
+async function removeExportFiles(dir: string, signal: AbortSignal, matches: (name: string, tempTarget: string | undefined) => boolean): Promise<void> {
+  const files = await fs.readdir(dir).catch((err: NodeJS.ErrnoException) => {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  });
+  for (const file of files) {
+    signal.throwIfAborted();
+    if (matches(file, atomicWriteTarget(file))) await fs.unlink(path.join(dir, file));
+  }
+}
+
+async function writeExport(session: Session, dir: string, opts: ExportOptions, signal: AbortSignal): Promise<ExportResult> {
   const files: string[] = [];
   const put = async (rel: string, content: string) => {
+    signal.throwIfAborted();
     await writeFileAtomic(path.join(dir, rel), content);
     files.push(rel);
   };
   const md = opts.formats.includes('markdown');
   const json = opts.formats.includes('json');
-  if (!opts.includeRawLogs) {
-    // The export directory is reused; discard logs from earlier opt-in exports.
-    const logsDir = path.join(dir, 'logs');
-    const previous = await fs.readdir(logsDir).catch((err: NodeJS.ErrnoException) => {
-      if (err.code === 'ENOENT') return [];
-      throw err;
-    });
-    for (const file of previous) if (file.endsWith('.log')) await fs.unlink(path.join(logsDir, file));
-  }
+  // A crash before rename can leave legacy prompts and raw logs outside the export manifest.
+  await removeExportFiles(dir, signal, (_, target) => target === 'session.json' || target === 'metadata.json');
+  await removeExportFiles(path.join(dir, 'logs'), signal, (file, target) => !!target?.endsWith('.log') || (!opts.includeRawLogs && file.endsWith('.log')));
   if (!json) {
     // Partial exports reuse the directory, so remove composed prompts from legacy JSON too.
     for (const file of ['session.json', 'metadata.json']) {
@@ -204,6 +251,5 @@ export async function exportSession(session: Session, outRoot: string, opts: Exp
       if (raw) await put(`logs/${fileSafe(r.providerId)}-${fileSafe(r.runId.slice(-6))}.log`, clean(raw));
     }
   }
-  await fs.mkdir(dir, { recursive: true });
   return { dir, files };
 }

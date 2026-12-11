@@ -121,6 +121,46 @@ describe('cross review, consolidation and follow-up', () => {
 });
 
 describe('export', () => {
+  it('waits for an overlapping opt-in export before returning the opt-out directory', async () => {
+    const session = await answered();
+    const out = path.join(env.dir, 'exports');
+    let reading!: () => void;
+    let resume!: () => void;
+    const started = new Promise<void>((resolve) => { reading = resolve; });
+    const paused = new Promise<void>((resolve) => { resume = resolve; });
+    const optedIn = exportSession(session, out, {
+      formats: ['json'], includeRawLogs: true,
+      readArtifact: async () => {
+        reading();
+        await paused;
+        return 'opt-in log contents';
+      },
+    });
+    await started;
+    const optedOut = exportSession(session, out, { formats: ['markdown', 'json', 'html'], includeRawLogs: false });
+    resume();
+    const [first, last] = await Promise.all([optedIn, optedOut]);
+    const logs = first.files.filter((file) => file.startsWith('logs/'));
+    expect(logs.length).toBeGreaterThan(0);
+    expect(last.dir).toBe(first.dir);
+    for (const file of logs) expect(fs.existsSync(path.join(last.dir, file)), file).toBe(false);
+  });
+
+  it('removes temporary prompt and log files left by an interrupted export', async () => {
+    const session = await answered();
+    const out = path.join(env.dir, 'exports');
+    const initial = await exportSession(session, out, { formats: ['html'], includeRawLogs: false });
+    fs.mkdirSync(path.join(initial.dir, 'logs'));
+    const leftovers = ['session.json.42.abc123.tmp', 'metadata.json.42.456def.tmp', 'logs/claude-oldrun.log.42.123abc.tmp'];
+    for (const file of leftovers) fs.writeFileSync(path.join(initial.dir, file), file.startsWith('logs/') ? 'raw output' : '<attached_context>private</attached_context>');
+    const unrelated = ['metadata.json.backup.tmp', 'notes.42.abc123.tmp', 'logs/notes.tmp'];
+    for (const file of unrelated) fs.writeFileSync(path.join(initial.dir, file), 'keep');
+
+    const result = await exportSession(session, out, { formats: ['markdown', 'json', 'html'], includeRawLogs: false });
+    for (const file of leftovers) expect(fs.existsSync(path.join(result.dir, file)), file).toBe(false);
+    for (const file of unrelated) expect(fs.readFileSync(path.join(result.dir, file), 'utf8')).toBe('keep');
+  });
+
   it.each(['markdown', 'json', 'html'] as const)('removes previously exported raw logs on a %s opt-out re-export', async (format) => {
     const session = await answered();
     const out = path.join(env.dir, 'exports');
@@ -163,13 +203,17 @@ describe('export', () => {
     }
   });
 
-  it('fails a partial export when existing JSON cannot be sanitized', async () => {
+  it('fails a partial export when existing JSON cannot be sanitized and lets the next export repair it', async () => {
     const session = await answered();
     const out = path.join(env.dir, 'exports');
     const dir = path.join(out, `session-${session.id}`);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'session.json'), '{broken legacy JSON');
-    await expect(exportSession(session, out, { formats: ['html'], includeRawLogs: false })).rejects.toThrow();
+    const partial = exportSession(session, out, { formats: ['html'], includeRawLogs: false });
+    const repair = exportSession(session, out, { formats: ['json'], includeRawLogs: false });
+    await expect(partial).rejects.toThrow();
+    const result = await repair;
+    expect(JSON.parse(fs.readFileSync(path.join(result.dir, 'session.json'), 'utf8')).id).toBe(session.id);
   });
 
   it('export of a session with attached files omits the composed prompt and file bodies', async () => {
