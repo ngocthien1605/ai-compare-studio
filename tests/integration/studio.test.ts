@@ -121,6 +121,25 @@ describe('cross review, consolidation and follow-up', () => {
 });
 
 describe('export', () => {
+  it.each(['markdown', 'json', 'html'] as const)('removes previously exported raw logs on a %s opt-out re-export', async (format) => {
+    const session = await answered();
+    const out = path.join(env.dir, 'exports');
+    const optedIn = await exportSession(session, out, {
+      formats: ['markdown'], includeRawLogs: true,
+      readArtifact: async (rel) => fs.readFileSync(env.store.artifactPath(session.id, rel), 'utf8'),
+    });
+    const logFiles = optedIn.files.filter((file) => file.startsWith('logs/'));
+    expect(logFiles.length).toBeGreaterThan(0);
+    for (const file of logFiles) expect(fs.existsSync(path.join(optedIn.dir, file))).toBe(true);
+    fs.writeFileSync(path.join(optedIn.dir, 'logs', 'old-provider-oldrun.log'), 'old log');
+    fs.writeFileSync(path.join(optedIn.dir, 'logs', 'notes.txt'), 'keep');
+
+    const optedOut = await exportSession(session, out, { formats: [format], includeRawLogs: false });
+    expect(optedOut.dir).toBe(optedIn.dir);
+    expect(optedOut.files.some((file) => file.startsWith('logs/'))).toBe(false);
+    expect(fs.readdirSync(path.join(optedOut.dir, 'logs'))).toEqual(['notes.txt']);
+  });
+
   it.each(['markdown', 'html'] as const)('sanitizes legacy JSON in the directory for a %s-only export', async (format) => {
     const session = await answered();
     const marker = 'LEGACY_ATTACHED_BODY_q7z';

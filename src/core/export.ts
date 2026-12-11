@@ -132,6 +132,15 @@ export async function exportSession(session: Session, outRoot: string, opts: Exp
   };
   const md = opts.formats.includes('markdown');
   const json = opts.formats.includes('json');
+  if (!opts.includeRawLogs) {
+    // The export directory is reused; discard logs from earlier opt-in exports.
+    const logsDir = path.join(dir, 'logs');
+    const previous = await fs.readdir(logsDir).catch((err: NodeJS.ErrnoException) => {
+      if (err.code === 'ENOENT') return [];
+      throw err;
+    });
+    for (const file of previous) if (file.endsWith('.log')) await fs.unlink(path.join(logsDir, file));
+  }
   if (!json) {
     // Partial exports reuse the directory, so remove composed prompts from legacy JSON too.
     for (const file of ['session.json', 'metadata.json']) {
